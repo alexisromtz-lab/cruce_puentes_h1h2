@@ -123,17 +123,19 @@ Matices obligatorios del Go:
   los ratios positivos son 0.443, 1.022, 1.143, 1.25, 1.25 y 2.0.
 - Este Go vale para este banco de 29 casos, este entorno y estos métodos.
   No afirma superioridad de SNF en general ni novedad mundial.
-- No se ha ejecutado búsqueda de prior art (H0). Quedan como términos
-  para un turno autorizado los 8 de la sección 8 del preregistro:
-  `Smith normal form Laplacian 4-polytope`;
-  `critical group regular polytopes 120-cell 600-cell`;
-  `modular rank filter before Smith normal form`;
-  `p-adic rank certificate integer matrix early exit`;
-  `infinitesimal rigidity matrix Smith normal form golden ratio`;
-  `torsion 600-cell framework rigidity matrix`;
-  `certified rank exact arithmetic vs floating point SVD`;
-  `Smith normal form Laplacian 600-cell`.
-- No se abren H3, H5 ni P3/P4/P7/P8; no se reclama reducción de
+- La búsqueda de prior art (H0) se ejecutó el 2026-12-30 con los 8
+  términos de la sección 8 del preregistro y fuentes adicionales; registro
+  completo en `H0_REGISTRO.md`. Resultado: **precedentes parciales (B) en
+  componentes** (SNF, SNF en `Z[φ]`, rango modular, certificación de
+  rango, SNF de Laplacianos y rigidez 600-cell en `Z[φ]`), **ningún
+  precedente directo (A)** del pipeline o benchmark completo en las
+  fuentes consultadas hasta esa fecha, y cobertura incompleta declarada
+  (Google Scholar, Semantic Scholar, DBLP, MathSciNet y parte de Crossref
+  no respondieron; rastreo de citas solo parcial). Escenario aplicado:
+  **B parcial**; el paquete se presenta como síntesis verificable y
+  evaluación reproducible, sin reclamar novedad mundial ni «algoritmo
+  nuevo».
+- No se abren H3, H4 ni H5, ni P3/P4/P7/P8; no se reclama reducción de
   latencia/energía. El commit es local en este repositorio aislado y no
   se publica ni se hace push.
 
@@ -166,11 +168,39 @@ GPL-3.0-or-later sin alterar el preregistro ni los artefactos medidos:
   `SHA256SUMS.txt`.
 - `README.md`: presentación, uso de la CLI, formatos de entrada/salida,
   límites de honestidad y estado de publicación.
-- `H0_ESQUELETO.md`: protocolo propuesto para la búsqueda de prior art
+- `H0_ESQUELETO.md`: protocolo fijado para la búsqueda de prior art
   (preguntas, fuentes, consultas, criterios de precedente y novedad,
-  reglas de decisión); no ejecutado y sin autorización todavía.
+  reglas de decisión), conservado sin reescribir; lleva una nota de
+  estado que remite a `H0_REGISTRO.md`.
+- `H0_REGISTRO.md`: registro de ejecución de H0 (2026-12-30): consultas
+  literales, fuentes, revisados, clasificación A/B/C/D, evidencia,
+  negativos acotados, limitaciones de fuentes y decisión B parcial.
 - `SHA256SUMS.txt`: hashes SHA-256 de todos los archivos del paquete.
 
+## 6. Búsqueda de prior art (H0) y decisión de presentación
+
+H0 se ejecutó el 2026-12-30 por autorización explícita del usuario. El
+detalle íntegro está en `H0_REGISTRO.md`.
+
+- **Sin precedente directo A** del pipeline completo (prefiltro modular
+  `(11,2,3)` con salida temprana, fallback SNF en `Z` y `Z[φ]`,
+  certificado determinista y benchmark preregistrado con regla G1–G5) en
+  las fuentes efectivamente consultadas hasta el 2026-12-30.
+- **Precedentes parciales B** en todos los componentes: release previo de
+  la línea `10.5281/zenodo.25721713` (SNF en `Z[φ]` y valores 600/120),
+  Fernández Paniagua 2026 `10.5281/zenodo.24841069` (rigidez exacta del
+  600-cell en `Q(√5)`), Stanley 2016, Lorenzini 2008, Alfaro et al. 2026,
+  Braun–Park 2026, Havas–Holt–Rees 1993, Saunders–Storjohann–Villard
+  2004, Storjohann 2009, Dumas–Kaltofen 2014, FLINT y Sage.
+- **Contexto C:** dataset de Laplacianos de Hodge del 600-cell
+  `10.5281/zenodo.22020928`, geometría `H_4` (`arXiv:1912.06156`) y
+  rank-revealers numéricos (`arXiv:2405.04330`).
+- **Decisión:** escenario B parcial; sin discrepancia con el release
+  previo (la parte 5-ádica certificada coincide); presentación como
+  síntesis/evaluación verificable, no como novedad mundial. Los negativos
+  se redactan como «no encontrado en las fuentes consultadas hasta el
+  2026-12-30», nunca como inexistencia.
+
 El veredicto Go y las cifras medidas en las secciones 1–4 no cambian.
-El empaquetado no abre H0, H3, H5 ni P3/P4/P7/P8 y no asigna DOI ni
-publica: el commit sigue siendo local, sin push.
+H0 no abre H3, H4 ni H5, ni P3/P4/P7/P8, no asigna DOI ni publica: el
+commit sigue siendo local, sin push.

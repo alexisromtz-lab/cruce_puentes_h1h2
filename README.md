@@ -12,8 +12,9 @@ de la línea `cruce_puentes`:
   completa.
 
 El experimento preregistrado terminó con **veredicto Go para H2** en el
-banco fijo de 29 casos. Este repositorio queda empaquetado localmente,
-sin push y sin DOI nuevo; no se ha ejecutado búsqueda de prior art (H0).
+banco fijo de 29 casos. La búsqueda de prior art (H0) se ejecutó el
+2026-12-30 con alcance y limitaciones declarados en `H0_REGISTRO.md`.
+Este repositorio queda empaquetado localmente, sin push y sin DOI nuevo.
 
 ## Los tres registros (separados)
 
@@ -63,7 +64,46 @@ Matices obligatorios del resultado:
   (limitación declarada en el preregistro); por eso los dos casos `Z[φ]`
   siempre hacen fallback.
 - No se reclama novedad mundial, ni reducción de latencia o energía, ni
-  superioridad general de SNF. No se abren H0, H3, H5 ni P3/P4/P7/P8.
+  superioridad general de SNF. H0 quedó ejecutado con el alcance y las
+  limitaciones de `H0_REGISTRO.md`; no se abren H3, H4 ni H5, ni
+  P3/P4/P7/P8.
+
+## Antecedentes H0 y postura de presentación
+
+La búsqueda H0 del 2026-12-30 (consultas, fuentes, resultados revisados y
+limitaciones en `H0_REGISTRO.md`) encontró **precedentes parciales (B)**
+para los componentes reconocidos —SNF en enteros y en `Z[φ]`, rango
+modular y certificación de rango, SNF de Laplacianos y rigidez en
+`Z[φ]`—, pero **ningún precedente directo (A)** del pipeline completo ni
+del benchmark head-to-head con regla G1–G5 en las fuentes consultadas
+hasta esa fecha. Escenario aplicado: **B parcial en componentes**.
+
+Citas clave (evidencia concreta en `H0_REGISTRO.md`):
+
+- `10.5281/zenodo.25721713` (release previo v1.1.0 de la línea): ya
+  publica la SNF en `Z[φ]` de la rigidez 600/120 y la parte 5-ádica
+  `1^469, pi` (base) y `1^506, pi, pi` (truncada). Es el origen de este
+  repositorio y no se presenta como aportación nueva.
+- `10.5281/zenodo.24841069` (Fernández Paniagua, 2026): rigidez finita y
+  paridad armónica del 600-cell en `Q(√5)` exacto, con censo modular
+  áureo; no contiene SNF, certificación de rango ni benchmark.
+- SNF en general y en Laplacianos: Stanley 2016
+  (`10.1016/j.jcta.2016.06.013`), Lorenzini 2008
+  (`10.1016/j.jctb.2008.02.002`), Alfaro et al. 2026 (`arXiv:2607.23506`),
+  Braun–Park 2026 (`10.13001/ela.2026.10075`), Havas–Holt–Rees 1993
+  (`10.1016/0024-3795(93)90241-F`).
+- Rango y certificación: Saunders–Storjohann–Villard 2004
+  (`10.13001/1081-3810.1118`), Storjohann 2009
+  (`10.1145/1576702.1576748`), Dumas–Kaltofen 2014 (`arXiv:1401.4567`),
+  FLINT `fmpz_mat_rank`/`fmpz_mat_rank_certify_lu_mod_p` y Sage
+  `rank(algorithm='modp')` (prefiltro modular con fallback; usa primo
+  aleatorio, no `Z[φ]` ni el banco G1–G5).
+
+Por ello el paquete se presenta como **síntesis de ingeniería verificable
+y evaluación reproducible**, no como «algoritmo nuevo» ni «novedad
+mundial». La ausencia de precedente A se acota a las fuentes consultadas
+el 2026-12-30 (Google Scholar, Semantic Scholar, DBLP, MathSciNet y parte
+de Crossref no respondieron; rastreo de citas solo parcial).
 
 ## Herramienta: `rango_exacto.py`
 
@@ -153,9 +193,10 @@ certificado y el ground truth, que `rango_exacto.py` reproduce los 29
 rangos y estados esperados, casos sintéticos de cada certificado
 (incluido el fallback general en `Z[φ]`) y rechazo de entradas inválidas,
 la consistencia de `benchmark.json`, el recálculo exacto de G1–G5 y el
-veredicto Go, la ausencia de rutas locales o marcas temporales en
-artefactos y documentación, cero `__pycache__`/`*.pyc`/`.DS_Store`, y
-todos los hashes de `SHA256SUMS.txt`.
+veredicto Go, la presencia del registro H0 y de sus identificadores
+estables, la ausencia de rutas locales o marcas temporales en artefactos
+y documentación, cero `__pycache__`/`*.pyc`/`.DS_Store`, y todos los
+hashes de `SHA256SUMS.txt`.
 
 ## Estructura del repositorio
 
@@ -166,7 +207,8 @@ LICENSE                    GPL-3.0-or-later
 LICENSE-CC-BY-4.0.txt      licencia de documentación
 PREREGISTRO_H1_H2.md       preregistro fijado antes de medir (Enmiendas 1-3)
 RESULTADO_H1_H2.md         informe de resultado y matices del veredicto Go
-H0_ESQUELETO.md            protocolo propuesto de prior art (no ejecutado)
+H0_ESQUELETO.md            protocolo fijado de prior art
+H0_REGISTRO.md             registro de ejecución H0, hallazgos y decisión
 rango_exacto.py            CLI/librería de rango exacto certificado (H1+H2)
 certificado_exacto.py      certificado exacto del banco de 29 casos
 benchmark.py               arnés empírico (capa medida, puede usar reloj/float64)
@@ -193,12 +235,14 @@ SHA256SUMS.txt             hashes SHA-256 de todos los archivos del paquete
 
 ## Estado de publicación
 
+- H0 ejecutado el 2026-12-30; registro en `H0_REGISTRO.md`. La búsqueda
+  no autoriza ni realiza depósito o publicación.
 - Commit local en este repositorio; **sin push, sin release y sin DOI
   nuevo asignado todavía**.
-- Pendiente de autorización explícita del usuario: búsqueda de prior art
-  (H0) con los 8 términos listados en `PREREGISTRO_H1_H2.md` (protocolo
-  propuesto en `H0_ESQUELETO.md`, no ejecutado), depósito Zenodo del
-  paquete, publicación y difusión.
+- Pendiente de autorización explícita del usuario: depósito Zenodo del
+  paquete, publicación y difusión (y, si se quiere una afirmación de
+  novedad más fuerte, completar las fuentes bloqueadas de H0 y el
+  rastreo de citas hacia delante).
 - No publicar rutas locales, ubicaciones de respaldo ni cifras sin el
   certificado reproducible de este repositorio; no prometer descargas ni
   DOI inexistentes.

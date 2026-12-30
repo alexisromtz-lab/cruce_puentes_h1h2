@@ -1,14 +1,13 @@
-# H0 — Esqueleto del protocolo de prior art (no ejecutado)
+# H0 — Esqueleto del protocolo de prior art
 
 Versión fijada: 2026-12-30. Documento de trabajo bajo CC-BY-4.0
 (`LICENSE-CC-BY-4.0.txt`).
 
-**Estado:** esqueleto de protocolo. **H0 no se ha ejecutado:** no se ha
-hecho ninguna consulta en red, no se ha descargado bibliografía y no hay
-resultados H0. La ejecución requiere autorización explícita del usuario.
-Este documento no altera `PREREGISTRO_H1_H2.md` ni los artefactos
-medidos; solo prepara la auditoría previa a cualquier depósito o
-publicación.
+**Estado (2026-12-30):** el protocolo se ejecutó el 2026-12-30 por
+autorización explícita del usuario. El registro de consultas, hallazgos,
+limitaciones y decisión está en `H0_REGISTRO.md`. Este documento conserva
+el protocolo fijado antes de la ejecución y no se reescribe; no altera
+`PREREGISTRO_H1_H2.md` ni los artefactos medidos.
 
 H0 audita el paquete H1+H2 de este repositorio (certificación exacta de
 rango en `Z` y `Z[φ]`, filtro modular previo a la SNF con fallback,

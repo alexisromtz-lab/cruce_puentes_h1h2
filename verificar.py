@@ -179,7 +179,7 @@ def _verificar_artefactos(gt):
     assert len(gt) == 29
 
     for rel in ("README.md", "NOTICE.md", "PREREGISTRO_H1_H2.md",
-                "RESULTADO_H1_H2.md", "H0_ESQUELETO.md",
+                "RESULTADO_H1_H2.md", "H0_ESQUELETO.md", "H0_REGISTRO.md",
                 "resultados/benchmark.json",
                 "resultados/certificado_exacto.txt",
                 "resultados/ground_truth.json"):
@@ -188,6 +188,37 @@ def _verificar_artefactos(gt):
                     "file://"):
             assert pat not in txt, (rel, pat)
         assert re.search(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}", txt) is None, rel
+
+
+def _verificar_h0(lineas):
+    reg = re.sub(r"\s+", " ", _leer("H0_REGISTRO.md"))
+    for clave in (
+        "B parcial",
+        "no encontrado en las fuentes consultadas hasta el 2026-12-30",
+        "10.5281/zenodo.25721713",
+        "10.5281/zenodo.24841069",
+        "10.5281/zenodo.22020928",
+        "10.1016/j.jcta.2016.06.013",
+        "10.1016/j.jctb.2008.02.002",
+        "10.13001/1081-3810.1118",
+        "10.1145/1576702.1576748",
+        "10.1016/0024-3795(93)90241-F",
+        "10.13001/ela.2026.10075",
+        "arXiv:2607.23506",
+        "arXiv:1401.4567",
+        "arXiv:1912.06156",
+        "arXiv:2405.04330",
+        "fmpz_mat_rank_certify_lu_mod_p",
+        "rank(algorithm='modp')",
+    ):
+        assert clave in reg, clave
+    esq = _leer("H0_ESQUELETO.md")
+    assert "H0_REGISTRO.md" in esq
+    for rel in ("README.md", "NOTICE.md", "RESULTADO_H1_H2.md"):
+        assert "H0_REGISTRO.md" in _leer(rel), rel
+    assert "B parcial" in _leer("README.md")
+    assert "B parcial" in _leer("RESULTADO_H1_H2.md")
+    lineas.append("H0: registro, decision B parcial e identificadores OK")
 
 
 def _verificar_benchmark(banco, gt, lineas):
@@ -347,6 +378,7 @@ def main():
     lineas.append("banco: 29 casos; L(min_dim>=12)=22")
     _verificar_artefactos(gt)
     lineas.append("artefactos: certificado exacto, ground_truth y sin rutas OK")
+    _verificar_h0(lineas)
     _verificar_metodo_c(banco, gt, lineas)
     _verificar_sinteticos(lineas)
     _verificar_benchmark(banco, gt, lineas)

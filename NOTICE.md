@@ -13,11 +13,17 @@ benchmark del experimento H1+H2 (certificación exacta de rango frente a SVD
   sellados.
 - **Autor de la línea:** Alexis Roman (según `CITATION.cff` del release
   v1.1.0).
-- **Alcance:** solo H1 (certificación exacta como producto) y H2
-  (descomposición/filtro por perfil de Smith como algoritmo). No incluye
-  la ejecución de H0 (prior art): `H0_ESQUELETO.md` es solo un protocolo
-  propuesto, no ejecutado. Tampoco incluye H3 (códigos topológicos), H4
-  ni H5.
+- **Alcance:** H1 (certificación exacta como producto), H2
+  (descomposición/filtro por perfil de Smith como algoritmo) y H0 (prior
+  art) ejecutado el 2026-12-30 con las fuentes y limitaciones declaradas
+  en `H0_REGISTRO.md`; `H0_ESQUELETO.md` conserva el protocolo fijado.
+  No incluye H3 (códigos topológicos), H4 ni H5.
+- **Antecedentes H0:** la búsqueda encontró precedentes parciales para los
+  componentes (entre ellos la SNF en `Z[φ]` y los valores 600/120 del
+  release previo v1.1.0, `10.5281/zenodo.25721713`); no se encontró
+  precedente directo del pipeline completo en las fuentes consultadas
+  hasta el 2026-12-30. El paquete se presenta como síntesis verificable y
+  evaluación reproducible, no como novedad mundial.
 
 No se publican rutas locales en los artefactos ni resultados sin
 certificado reproducible.
