@@ -148,3 +148,25 @@ Matices obligatorios del Go:
 - Reproducción del registro empírico:
   `PYTHONDONTWRITEBYTECODE=1 python3 -B benchmark.py` (escribe
   `resultados/benchmark.json` con `TODO OK: benchmark.py` en stdout).
+
+## 5. Empaquetado local de la herramienta (posterior a la medición)
+
+Tras el veredicto Go, el paquete se preparó como herramienta autónoma
+GPL-3.0-or-later sin alterar el preregistro ni los artefactos medidos:
+
+- `rango_exacto.py`: CLI y biblioteca de certificación exacta de rango
+  que implementa el pipeline (c) del benchmark (filtros modulares con
+  fallback a SNF exacta; enteros y `Z[phi]`; sin `float`, reloj ni red).
+- `verificar.py`: autoverificación determinista del paquete con
+  aritmética exacta (`Fraction`): certificado, ground truth, reproducción
+  de los 29 rangos y estados con el método (c), casos sintéticos, rechazo
+  de entradas inválidas, recálculo exacto de G1–G5 y veredicto Go,
+  ausencia de rutas locales/marcas temporales y verificación de
+  `SHA256SUMS.txt`.
+- `README.md`: presentación, uso de la CLI, formatos de entrada/salida,
+  límites de honestidad y estado de publicación.
+- `SHA256SUMS.txt`: hashes SHA-256 de todos los archivos del paquete.
+
+El veredicto Go y las cifras medidas en las secciones 1–4 no cambian.
+El empaquetado no abre H0, H3, H5 ni P3/P4/P7/P8 y no asigna DOI ni
+publica: el commit sigue siendo local, sin push.

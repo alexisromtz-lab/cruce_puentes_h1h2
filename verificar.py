@@ -1,0 +1,326 @@
+#!/usr/bin/env python3
+"""verificar.py — autoverificacion determinista del paquete H1+H2.
+
+Solo int / fractions.Fraction; cero float, cero reloj, cero red, cero
+aleatoriedad. Verifica:
+
+1. El certificado exacto (resultados/certificado_exacto.txt y ground_truth).
+2. Que el metodo (c) de rango_exacto.py reproduce los 29 rangos certificados
+   y los estados esperados (24 modulares, 5 fallback SNF).
+3. Casos sinteticos de los tres tipos de certificado y rechazo de entradas
+   invalidas (floats, booleanos, matrices no rectangulares).
+4. La consistencia interna de resultados/benchmark.json y la regla Go/No-go
+   G1-G5 recalculada con aritmetica exacta (mediana y sumas con Fraction).
+5. Ausencia de rutas locales y de marcas temporales variables en artefactos.
+6. El manifiesto SHA256SUMS.txt contra todos los archivos del repositorio.
+
+Escribe solo por stdout; termina con TODO OK: verificar.py si todo pasa.
+"""
+
+import hashlib
+import json
+import os
+import re
+from fractions import Fraction
+
+from exacto.bancos import construir_banco
+from rango_exacto import cargar_json_estricto, certificar_entrada
+
+AQUI = os.path.dirname(os.path.abspath(__file__))
+REJILLA_F = ("1e-6", "1e-4", "1e-2", "1", "1e2", "1e4", "1e6")
+FALLBACK_ESPERADOS = {
+    "rig_16", "rig_24", "rig_600_base", "rig_600_trunc", "z12_half",
+}
+CANDIDATOS_G2_ESPERADOS = {
+    "z12_k4", "z12_k6", "z12_k8", "z12_k10", "z12_k12",
+}
+
+
+def _prohibir_float(texto):
+    raise AssertionError("float inesperado en JSON: %s" % texto)
+
+
+def _prohibir_constante(texto):
+    raise AssertionError("constante inesperada en JSON: %s" % texto)
+
+
+def _leer(rel):
+    with open(os.path.join(AQUI, rel), "r", encoding="utf-8") as f:
+        return f.read()
+
+
+def _cargar_json(rel, exacto=False):
+    texto = _leer(rel)
+    if exacto:
+        return json.loads(texto, parse_float=Fraction,
+                          parse_constant=_prohibir_constante)
+    return json.loads(texto, parse_float=_prohibir_float,
+                      parse_constant=_prohibir_constante)
+
+
+def _mediana(xs):
+    ys = sorted(xs)
+    n = len(ys)
+    if n == 0:
+        raise AssertionError("mediana de lista vacia")
+    if n % 2:
+        return ys[n // 2]
+    return (ys[n // 2 - 1] + ys[n // 2]) / 2
+
+
+def _payload_json(caso):
+    cid = caso["id"]
+    if caso["tipo"] == "int":
+        return json.dumps({
+            "id": cid, "tipo": "int", "m": caso["m"], "n": caso["n"],
+            "M": caso["M"],
+        }, separators=(",", ":"), sort_keys=True)
+    filas = []
+    for row in caso["filas"]:
+        filas.append([[c, int(v[0]), int(v[1])]
+                      for c, v in sorted(row.items())])
+    return json.dumps({
+        "id": cid, "tipo": "phi", "m": caso["m"], "n": caso["n"],
+        "filas": filas,
+    }, separators=(",", ":"), sort_keys=True)
+
+
+def _verificar_metodo_c(banco, gt, lineas):
+    estados = {}
+    for caso in banco:
+        cid = caso["id"]
+        texto = _payload_json(caso)
+        obj = cargar_json_estricto(texto)
+        res = certificar_entrada(obj)
+        assert res["id"] == cid, cid
+        assert res["m"] == caso["m"] and res["n"] == caso["n"], cid
+        assert res["rango"] == gt[cid], (cid, res["rango"], gt[cid])
+        assert res["rango_pleno"] == (res["rango"] == min(res["m"], res["n"]))
+        cert = res["certificado"]
+        estados[cert] = estados.get(cert, 0) + 1
+        es_fallback = cert in ("snf", "snf_phi")
+        assert es_fallback == (cid in FALLBACK_ESPERADOS), (cid, cert)
+    assert estados == {"mod_p": 24, "snf": 3, "snf_phi": 2}, estados
+    lineas.append("metodo_c: 29/29 rangos exactos; estados=%s" % (
+        ", ".join("%s=%d" % (k, estados[k]) for k in sorted(estados))))
+
+
+def _verificar_sinteticos(lineas):
+    # Matriz entera rango pleno: certificado mod 11 en 1 intento.
+    r = certificar_entrada(cargar_json_estricto(
+        "[[1,0,0],[0,2,0],[0,0,3]]"))
+    assert r["rango"] == 3 and r["certificado"] == "mod_p"
+    assert r["primo"] == 11 and r["intentos"] == 1 and r["rango_pleno"]
+
+    # Rango pleno con factores 2, 3, 11 de valoracion 1: cae a Z/11^2.
+    r = certificar_entrada(cargar_json_estricto("[[66,0],[0,1]]"))
+    assert r["rango"] == 2 and r["certificado"] == "padic_p2"
+    assert r["primo"] == 11 and r["intentos"] == 2
+
+    # Rango deficiente: fallback SNF exacta (6 intentos).
+    r = certificar_entrada(cargar_json_estricto("[[1,2],[2,4]]"))
+    assert r["rango"] == 1 and r["certificado"] == "snf"
+    assert r["intentos"] == 6 and not r["rango_pleno"]
+
+    # Matriz nula y matriz sin columnas.
+    r = certificar_entrada(cargar_json_estricto("[[0,0],[0,0]]"))
+    assert r["rango"] == 0 and r["certificado"] == "snf"
+    r = certificar_entrada(cargar_json_estricto("[[],[]]"))
+    assert r["rango"] == 0 and r["certificado"] == "trivial"
+
+    # Z[phi]: rango pleno certificado por F_11[phi] (dos raices).
+    phi_plena = ('{"tipo":"phi","n":2,'
+                 '"filas":[[[0,1,0]],[[1,1,0]]]}')
+    r = certificar_entrada(cargar_json_estricto(phi_plena))
+    assert r["rango"] == 2 and r["certificado"] == "mod_p_phi"
+    assert r["primo"] == 11 and r["raices"] == [4, 8]
+    assert r["intentos"] == 2 and r["rango_pleno"]
+
+    # Z[phi]: filas iguales -> fallback SNF en Z[phi].
+    phi_sing = ('{"tipo":"phi","n":2,'
+                '"filas":[[[0,1,0]],[[0,1,0]]]}')
+    r = certificar_entrada(cargar_json_estricto(phi_sing))
+    assert r["rango"] == 1 and r["certificado"] == "snf_phi"
+    assert r["intentos"] == 4 and not r["rango_pleno"]
+
+    # Entradas invalidas rechazadas de forma determinista.
+    invalidos = [
+        "[[1.0]]",
+        "[[true]]",
+        "[[1],[1,2]]",
+        '{"tipo":"phi","n":1,"filas":[[[1,2,3]]]}',
+        '{"tipo":"phi","n":2,"filas":[[[0,1,0],[0,2,0]]]}',
+        '{"tipo":"int","M":[[1]],"n":2}',
+    ]
+    for txt in invalidos:
+        try:
+            obj = cargar_json_estricto(txt)
+            certificar_entrada(obj)
+        except ValueError:
+            continue
+        raise AssertionError("entrada invalida aceptada: %s" % txt)
+    lineas.append("sinteticos: 7 certificados OK; 6 entradas invalidas rechazadas")
+
+
+def _verificar_artefactos(gt):
+    texto_cert = _leer("resultados/certificado_exacto.txt")
+    assert texto_cert.splitlines()[-1] == "TODO OK: certificado_exacto.py"
+    assert "casos=29 L(min_dim>=12)=22" in texto_cert
+
+    gt_fichero = _cargar_json("resultados/ground_truth.json")
+    assert gt_fichero == gt
+    assert len(gt) == 29
+
+    for rel in ("resultados/benchmark.json",
+                "resultados/certificado_exacto.txt",
+                "resultados/ground_truth.json"):
+        txt = _leer(rel)
+        for pat in ("/Users/", "/home/", "/private/", "/var/folders/",
+                    "file://"):
+            assert pat not in txt, (rel, pat)
+        assert re.search(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}", txt) is None, rel
+
+
+def _verificar_benchmark(banco, gt, lineas):
+    bm = _cargar_json("resultados/benchmark.json", exacto=True)
+    assert bm["esquema"] == "h1h2-benchmark-v1"
+    assert bm["repeticiones"] == 5
+    ids = [c["id"] for c in banco]
+    assert bm["orden_casos"] == ids
+    ids_L = [c["id"] for c in banco if min(c["m"], c["n"]) >= 12]
+    assert bm["subconjunto_L"] == ids_L and len(ids_L) == 22
+    casos = bm["casos"]
+    assert set(casos.keys()) == set(ids)
+
+    for cid in ids:
+        c = casos[cid]
+        assert c["rango_exacto"] == gt[cid], cid
+        assert c["tipo"] == next(x["tipo"] for x in banco if x["id"] == cid)
+        mb = c["metodos"]["b"]
+        mc = c["metodos"]["c"]
+        assert not mb["error"] and mb["rango"] == gt[cid], cid
+        assert not mc["error"] and mc["rango"] == gt[cid], cid
+
+    # G1: cero errores de (c).
+    errores_c = [cid for cid in ids if casos[cid]["metodos"]["c"]["error"]]
+    assert len(errores_c) == 0
+    states = {}
+    for cid in ids:
+        e = casos[cid]["metodos"]["c"]["estado"]
+        states[e] = states.get(e, 0) + 1
+    assert states == {"CERT_MOD_P": 24, "FALLBACK_SNF": 5}, states
+    fallbacks = {cid for cid in ids
+                 if casos[cid]["metodos"]["c"]["estado"] == "FALLBACK_SNF"}
+    assert fallbacks == FALLBACK_ESPERADOS
+
+    # G2: existe caso con (a) falla/duda y (c) ok; ningun f global recupera.
+    cand = []
+    for cid in ids:
+        ma = casos[cid]["metodos"]["a"]
+        mc = casos[cid]["metodos"]["c"]
+        if (ma["error"] or ma["duda"]) and not mc["error"]:
+            cand.append(cid)
+    assert set(cand) == CANDIDATOS_G2_ESPERADOS, cand
+    bar = bm["barrido_tolerancia"]
+    assert tuple(bar["rejilla"]) == REJILLA_F
+    for lbl in REJILLA_F:
+        pf = bar["por_f"][lbl]
+        rec = (len(pf["casos_error"]) == 0 and len(pf["casos_duda"]) == 0)
+        assert pf["recuperador_global"] == rec, lbl
+        assert len(pf["casos"]) == 29
+    assert bar["resumen"]["f_recuperadores_globales"] == []
+    assert bar["resumen"]["ningun_f_recuperador_global"] is True
+    assert len(bar["por_caso_descriptivo"]) == 29
+
+    # G3, G4, G5 recalculados con Fraction sobre los datos publicados.
+    speedups = []
+    ratios = []
+    for cid in ids_L:
+        t_b = casos[cid]["metodos"]["b"]["tiempo_mediano_s"]
+        t_c = casos[cid]["metodos"]["c"]["tiempo_mediano_s"]
+        assert t_b > 0 and t_c > 0, cid
+        speedups.append(t_b / t_c)
+        d_b = casos[cid]["metodos"]["b"]["memoria_delta_mediana_MiB"]
+        d_c = casos[cid]["metodos"]["c"]["memoria_delta_mediana_MiB"]
+        den = d_b if d_b > Fraction(1, 10 ** 9) else Fraction(1, 10 ** 9)
+        ratios.append(d_c / den)
+    med_speedup = _mediana(speedups)
+    med_ratio = _mediana(ratios)
+    sum_b = sum(casos[cid]["metodos"]["b"]["tiempo_mediano_s"]
+                for cid in ids_L)
+    sum_c = sum(casos[cid]["metodos"]["c"]["tiempo_mediano_s"]
+                for cid in ids_L)
+    assert med_speedup >= 2, med_speedup
+    assert med_ratio <= Fraction(5, 4), med_ratio
+    assert sum_c <= sum_b
+
+    g = bm["go_no_go"]
+    assert g["veredicto"] == "Go"
+    for clave in ("G1", "G2", "G3", "G4", "G5"):
+        assert g[clave]["pasa"] is True, clave
+    assert g["G1"]["n_errores_c"] == 0
+    assert g["G2"]["candidatos_a_falla_o_duda_y_c_ok"] == cand
+    assert g["G2"]["f_recuperadores_globales"] == []
+    lineas.append("benchmark: G1..G5 OK; veredicto=Go; L=%d" % len(ids_L))
+    lineas.append("G3 mediana exacta speedup>=2 OK; G4 mediana ratio<=5/4 OK; "
+                  "G5 suma t_c<=t_b OK")
+
+
+def _verificar_manifiesto(lineas):
+    ruta = os.path.join(AQUI, "SHA256SUMS.txt")
+    assert os.path.isfile(ruta), "falta SHA256SUMS.txt"
+    with open(ruta, "r", encoding="utf-8") as f:
+        lineas_m = f.read().splitlines()
+    entradas = {}
+    for ln in lineas_m:
+        assert len(ln) > 66 and ln[64:66] == "  ", repr(ln[:80])
+        h = ln[:64]
+        rel = ln[66:]
+        assert re.fullmatch(r"[0-9a-f]{64}", h), rel
+        assert not rel.startswith("/") and ".." not in rel.split("/"), rel
+        assert rel not in entradas, rel
+        entradas[rel] = h
+    actuales = set()
+    for base, dirs, files in os.walk(AQUI):
+        dirs[:] = sorted(d for d in dirs
+                         if d not in (".git", "__pycache__"))
+        for fn in files:
+            if fn.endswith(".pyc") or fn == ".DS_Store":
+                continue
+            rel = os.path.relpath(os.path.join(base, fn), AQUI)
+            rel = rel.replace(os.sep, "/")
+            if rel == "SHA256SUMS.txt":
+                continue
+            actuales.add(rel)
+    assert set(entradas) == actuales, (
+        sorted(set(entradas) - actuales), sorted(actuales - set(entradas)))
+    for rel in sorted(entradas):
+        with open(os.path.join(AQUI, rel), "rb") as f:
+            digest = hashlib.sha256(f.read()).hexdigest()
+        assert digest == entradas[rel], rel
+    lineas.append("manifiesto: %d archivos SHA256 OK" % len(entradas))
+
+
+def main():
+    lineas = []
+    lineas.append("verificar.py — autoverificacion H1+H2")
+    texto_gt = _leer("resultados/ground_truth.json")
+    gt = json.loads(texto_gt, parse_float=_prohibir_float,
+                    parse_constant=_prohibir_constante)
+    banco = construir_banco()
+    assert len(banco) == 29
+    assert sum(1 for c in banco if min(c["m"], c["n"]) >= 12) == 22
+    assert set(gt.keys()) == {c["id"] for c in banco}
+    lineas.append("banco: 29 casos; L(min_dim>=12)=22")
+    _verificar_artefactos(gt)
+    lineas.append("artefactos: certificado exacto, ground_truth y sin rutas OK")
+    _verificar_metodo_c(banco, gt, lineas)
+    _verificar_sinteticos(lineas)
+    _verificar_benchmark(banco, gt, lineas)
+    _verificar_manifiesto(lineas)
+    lineas.append("TODO OK: verificar.py")
+    print("\n".join(lineas))
+
+
+if __name__ == "__main__":
+    main()
