@@ -166,6 +166,7 @@ LICENSE                    GPL-3.0-or-later
 LICENSE-CC-BY-4.0.txt      licencia de documentación
 PREREGISTRO_H1_H2.md       preregistro fijado antes de medir (Enmiendas 1-3)
 RESULTADO_H1_H2.md         informe de resultado y matices del veredicto Go
+H0_ESQUELETO.md            protocolo propuesto de prior art (no ejecutado)
 rango_exacto.py            CLI/librería de rango exacto certificado (H1+H2)
 certificado_exacto.py      certificado exacto del banco de 29 casos
 benchmark.py               arnés empírico (capa medida, puede usar reloj/float64)
@@ -195,8 +196,9 @@ SHA256SUMS.txt             hashes SHA-256 de todos los archivos del paquete
 - Commit local en este repositorio; **sin push, sin release y sin DOI
   nuevo asignado todavía**.
 - Pendiente de autorización explícita del usuario: búsqueda de prior art
-  (H0) con los 8 términos listados en `PREREGISTRO_H1_H2.md`, depósito
-  Zenodo del paquete, publicación y difusión.
+  (H0) con los 8 términos listados en `PREREGISTRO_H1_H2.md` (protocolo
+  propuesto en `H0_ESQUELETO.md`, no ejecutado), depósito Zenodo del
+  paquete, publicación y difusión.
 - No publicar rutas locales, ubicaciones de respaldo ni cifras sin el
   certificado reproducible de este repositorio; no prometer descargas ni
   DOI inexistentes.

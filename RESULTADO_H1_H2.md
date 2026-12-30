@@ -166,6 +166,9 @@ GPL-3.0-or-later sin alterar el preregistro ni los artefactos medidos:
   `SHA256SUMS.txt`.
 - `README.md`: presentación, uso de la CLI, formatos de entrada/salida,
   límites de honestidad y estado de publicación.
+- `H0_ESQUELETO.md`: protocolo propuesto para la búsqueda de prior art
+  (preguntas, fuentes, consultas, criterios de precedente y novedad,
+  reglas de decisión); no ejecutado y sin autorización todavía.
 - `SHA256SUMS.txt`: hashes SHA-256 de todos los archivos del paquete.
 
 El veredicto Go y las cifras medidas en las secciones 1–4 no cambian.

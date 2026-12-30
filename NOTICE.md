@@ -15,7 +15,9 @@ benchmark del experimento H1+H2 (certificación exacta de rango frente a SVD
   v1.1.0).
 - **Alcance:** solo H1 (certificación exacta como producto) y H2
   (descomposición/filtro por perfil de Smith como algoritmo). No incluye
-  H0 (prior art), H3 (códigos topológicos), H4 ni H5.
+  la ejecución de H0 (prior art): `H0_ESQUELETO.md` es solo un protocolo
+  propuesto, no ejecutado. Tampoco incluye H3 (códigos topológicos), H4
+  ni H5.
 
 No se publican rutas locales en los artefactos ni resultados sin
 certificado reproducible.

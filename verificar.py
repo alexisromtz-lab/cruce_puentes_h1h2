@@ -179,7 +179,8 @@ def _verificar_artefactos(gt):
     assert len(gt) == 29
 
     for rel in ("README.md", "NOTICE.md", "PREREGISTRO_H1_H2.md",
-                "RESULTADO_H1_H2.md", "resultados/benchmark.json",
+                "RESULTADO_H1_H2.md", "H0_ESQUELETO.md",
+                "resultados/benchmark.json",
                 "resultados/certificado_exacto.txt",
                 "resultados/ground_truth.json"):
         txt = _leer(rel)
