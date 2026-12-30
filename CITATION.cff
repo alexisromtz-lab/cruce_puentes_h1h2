@@ -47,8 +47,8 @@ version: 1.2.0
 date-released: 2026-12-30
 license: GPL-3.0-or-later
 repository-code: "https://github.com/alexisromtz-lab/cruce_puentes_h1h2"
-# El DOI de la versión 1.2.0 se añadirá tras el depósito Zenodo, que
-# queda pendiente de instrucción explícita del usuario.
+doi: 10.5281/zenodo.25808315
+url: "https://doi.org/10.5281/zenodo.25808315"
 keywords:
   - exact arithmetic
   - exact rank certification

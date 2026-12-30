@@ -17,9 +17,9 @@ banco fijo de 29 casos. La versión actual es **v1.2.0** (enmienda
 implementar y medir), que ataca el Límite 1 de v1.1.0 (poda modular en
 rango deficiente y abaratamiento del fallback exacto) y añade la regla
 G6, sin reescribir el veredicto ni las cifras de v1.0.0 ni de v1.1.0;
-v1.2.0 es terminal para el Límite 1. v1.2.0 está cerrada y verificada
-localmente; su publicación (tag, push, Zenodo) queda pendiente de
-instrucción explícita del usuario y se documenta en
+v1.2.0 es terminal para el Límite 1. v1.2.0 está publicada en el tag
+`v1.2.0` y en Zenodo con DOI `10.5281/zenodo.25808315`
+(`https://doi.org/10.5281/zenodo.25808315`), documentada en
 `PUBLICACION_v1.2.0.md`. La versión v1.0.0 se conserva en el tag
 `v1.0.0` y en el depósito Zenodo `10.5281/zenodo.25800244`
 (`https://doi.org/10.5281/zenodo.25800244`), documentado en
@@ -29,8 +29,8 @@ Ambas son versiones del mismo concepto Zenodo
 `10.5281/zenodo.25800243`. La búsqueda de prior art (H0) se ejecutó el
 2026-12-30 con alcance y limitaciones declarados en `H0_REGISTRO.md`. El
 paquete está publicado en el repositorio público
-`https://github.com/alexisromtz-lab/cruce_puentes_h1h2` (tags `v1.0.0`
-y `v1.1.0`).
+`https://github.com/alexisromtz-lab/cruce_puentes_h1h2` (tags `v1.0.0`,
+`v1.1.0` y `v1.2.0`).
 
 ## Los tres registros (separados)
 
@@ -269,7 +269,7 @@ H0_REGISTRO.md             registro de ejecución H0, hallazgos y decisión
 CITATION.cff               metadatos de cita (CFF 1.2.0)
 PUBLICACION_v1.0.0.md      nota de publicación, alcance y verificación
 PUBLICACION_v1.1.0.md      nota de publicación v1.1.0 (versión del concepto)
-PUBLICACION_v1.2.0.md      nota v1.2.0 (cerrada en local; publicación pendiente)
+PUBLICACION_v1.2.0.md      nota de publicación v1.2.0 (versión del concepto)
 rango_exacto.py            CLI/librería de rango exacto certificado (H1+H2)
 certificado_exacto.py      certificado exacto del banco de 29 casos
 benchmark.py               arnés empírico (capa medida, puede usar reloj/float64)
@@ -312,9 +312,12 @@ SHA256SUMS.txt             hashes SHA-256 de todos los archivos del paquete
   tag `v1.1.0` en el mismo repositorio; el depósito v1.0.0 no se muta.
   Archivo determinista `cruce_puentes_h1h2-v1.1.0.tar.gz` y su `.sha256`.
   Detalle en `PUBLICACION_v1.1.0.md`.
-- v1.2.0 del 2026-12-30: cerrada y verificada localmente; **no
-  publicada** todavía. Tag, push, Zenodo y difusión quedan pendientes de
-  instrucción explícita del usuario. Detalle en `PUBLICACION_v1.2.0.md`.
+- Publicación v1.2.0 del 2026-12-30: versión nueva del mismo concepto
+  Zenodo `10.5281/zenodo.25800243`, DOI de versión
+  `10.5281/zenodo.25808315` (`https://doi.org/10.5281/zenodo.25808315`),
+  tag `v1.2.0` en el mismo repositorio; los depósitos v1.0.0 y v1.1.0 no
+  se mutan. Archivo determinista `cruce_puentes_h1h2-v1.2.0.tar.gz` y su
+  `.sha256`. Detalle en `PUBLICACION_v1.2.0.md`. Sin difusión.
 - Difusión v1.0.0: correo técnico puntual, uno a uno, a contactos
   verificados; los borradores y registros de envío quedan fuera del
   repositorio. No se reenvían correos por v1.1.0 ni v1.2.0 sin

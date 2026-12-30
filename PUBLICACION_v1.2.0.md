@@ -1,31 +1,33 @@
 # Publicación `cruce_puentes_h1h2` v1.2.0
 
-Nota de la versión `1.2.0` del paquete H1+H2. Estado: **cerrada y
-verificada localmente el 2026-12-30**; **no publicada aún** en GitHub ni
-en Zenodo. El tag `v1.2.0`, el push, el depósito Zenodo y la difusión
-requieren instrucción explícita del usuario (así lo fija
-`PREREGISTRO_v1.2.0.md`). v1.2.0 es terminal para el Límite 1: pase Go o
-No-go, no habrá v1.3.0 por el mismo tema.
+Nota de publicación de la versión `1.2.0` del paquete H1+H2. Estado:
+**publicada el 2026-12-30** en el repositorio público de GitHub y como
+versión nueva del mismo concepto en Zenodo; sin difusión. v1.2.0 es
+terminal para el Límite 1: pase Go o No-go, no habrá v1.3.0 por el mismo
+tema.
 
 ## Identificación
 
-- Repositorio: `https://github.com/alexisromtz-lab/cruce_puentes_h1h2`
-  (rama `main`; tags publicados `v1.0.0` y `v1.1.0`; sin GitHub Release).
+- Repositorio público:
+  `https://github.com/alexisromtz-lab/cruce_puentes_h1h2`
+  (rama `main`; tags `v1.0.0`, `v1.1.0` y `v1.2.0`; sin GitHub Release).
 - Versión: `1.2.0` (fecha de corte: 2026-12-30).
-- Concepto Zenodo: `10.5281/zenodo.25800243`. v1.2.0 sería una versión
-  nueva del mismo concepto sobre el registro v1.1.0
+- DOI de esta versión: `10.5281/zenodo.25808315`
+  (`https://doi.org/10.5281/zenodo.25808315`).
+- Concepto Zenodo: `10.5281/zenodo.25800243`. Esta versión es una
+  versión nueva del concepto sobre el registro v1.1.0
   (`10.5281/zenodo.25803608`) y el registro v1.0.0
-  (`10.5281/zenodo.25800244`), sin mutar ninguno de los dos. El DOI de
-  v1.2.0 se añadirá a los metadatos solo cuando se autorice y realice el
-  depósito.
+  (`10.5281/zenodo.25800244`), sin mutar ninguno de los dos.
 - Autor: José Alexis Román Martínez, ORCID
   `0009-0001-9116-075X`.
 - Licencias: código `GPL-3.0-or-later` (`LICENSE`); documentación y
   textos `CC-BY-4.0` (`LICENSE-CC-BY-4.0.txt`).
-- Archivo determinista previsto para el depósito:
+- Archivo determinista depositado en Zenodo:
   `cruce_puentes_h1h2-v1.2.0.tar.gz` (generado con `git archive` del
-  commit de `v1.2.0` y `gzip -n -9`) y su comprobante
-  `cruce_puentes_h1h2-v1.2.0.tar.gz.sha256`. Aún no generado ni subido.
+  commit de `v1.2.0` y `gzip -n -9`, SHA-256
+  `e238ee78a8140063f4219ce7e90c90632c69a4f1d4458fab9a6cadda56fe1157`)
+  y su comprobante `cruce_puentes_h1h2-v1.2.0.tar.gz.sha256`, cotejados
+  contra el depósito.
 
 ## Qué cambia respecto a v1.1.0
 
@@ -165,16 +167,29 @@ autoverificación usan solo la biblioteca estándar de Python 3.9+.
 - No hay ningún `CERT_PADIC` en el banco; `padic_p2` y `padic_p2_phi`
   se cubren con casos sintéticos.
 - No se abren H3, H4 ni H5, ni P3/P4/P7/P8. No se reenvían correos de
-  difusión ni se publica v1.2.0 sin instrucción explícita del usuario.
+  difusión por v1.2.0; la publicación se realizó con instrucción
+  explícita del usuario y sin difusión.
 
-## Acciones pendientes para publicar v1.2.0 (no ejecutadas)
+## Acciones de publicación v1.2.0 (2026-12-30)
 
-1. Instrucción explícita del usuario para tag anotado `v1.2.0`, push del
-   commit y del tag al repositorio público (sin GitHub Release).
-2. Generar el archivo determinista `cruce_puentes_h1h2-v1.2.0.tar.gz` y
-   su `.sha256`, y crear la versión nueva del concepto
-   `10.5281/zenodo.25800243` sobre el registro v1.1.0
-   (`10.5281/zenodo.25803608`), sin mutar los registros previos.
-3. Añadir el DOI resultante a `.zenodo.json`, `CITATION.cff` y esta nota
-   mediante una enmienda documental aditiva, sin reescribir las cifras
-   ni el veredicto.
+1. Cierre local: doble `verificar.py` en RC 0 con `stderr` vacío y
+   `CMP=0`, manifiesto `SHA256SUMS.txt` verificado, commit `86846d7` y
+   tag anotado `v1.2.0`; push de `main` y del tag al repositorio público
+   (sin GitHub Release).
+2. Archivo determinista `cruce_puentes_h1h2-v1.2.0.tar.gz` y su
+   `.sha256` generados con `git archive` del commit de `v1.2.0` y
+   `gzip -n -9`; SHA-256 del tarball
+   `e238ee78a8140063f4219ce7e90c90632c69a4f1d4458fab9a6cadda56fe1157`.
+3. Versión nueva del concepto Zenodo `10.5281/zenodo.25800243` creada a
+   partir del registro `10.5281/zenodo.25803608` (sin mutar ese registro
+   ni el v1.0.0), con metadatos de `software`, licencia
+   `gpl-3.0-or-later`, ORCID `0009-0001-9116-075X`, relación
+   `isNewVersionOf` con `10.5281/zenodo.25803608` y `references` con
+   `10.5281/zenodo.25721713`.
+4. Archivos subidos y cotejados por tamaño y suma contra el borrador
+   antes de publicar; publicación irreversible con DOI
+   `10.5281/zenodo.25808315`.
+5. Enmienda documental aditiva del DOI en `.zenodo.json`,
+   `CITATION.cff`, `README.md`, `NOTICE.md`, `RESULTADO_H1_H2.md` y esta
+   nota, sin reescribir cifras ni veredicto, y regeneración de
+   `SHA256SUMS.txt`. Sin difusión.

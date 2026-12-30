@@ -38,6 +38,12 @@ benchmark del experimento H1+H2 (certificación exacta de rango frente a SVD
   enmienda `PREREGISTRO_v1.1.0.md` sin reescribir el veredicto ni las
   cifras de v1.0.0; el depósito v1.0.0 no se muta. Ver
   `PUBLICACION_v1.1.0.md`.
+- **Publicación v1.2.0:** versión nueva del mismo concepto Zenodo
+  `10.5281/zenodo.25800243`, con DOI de versión `10.5281/zenodo.25808315`
+  (`https://doi.org/10.5281/zenodo.25808315`) y tag `v1.2.0`. Aplica la
+  enmienda `PREREGISTRO_v1.2.0.md` sin reescribir el veredicto ni las
+  cifras de v1.0.0 ni de v1.1.0; los depósitos v1.0.0 y v1.1.0 no se
+  mutan. Ver `PUBLICACION_v1.2.0.md`.
 
 No se publican rutas locales en los artefactos ni resultados sin
 certificado reproducible.

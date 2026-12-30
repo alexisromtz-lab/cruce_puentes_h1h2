@@ -513,6 +513,8 @@ cerrado (D3); no habrá v1.3.0 por este tema.
   latencia o energía fuera del banco medido. No se abren H3, H4 ni H5,
   ni P3/P4/P7/P8. La asimetría de (c) en fallback (solo rango frente a
   la SNF completa de (b)) se conserva declarada como límite. La
-  publicación de v1.2.0 (tag, push, Zenodo, difusión) queda pendiente de
-  instrucción explícita del usuario y se documentará en
-  `PUBLICACION_v1.2.0.md`.
+  publicación de v1.2.0 se realizó el 2026-12-30: tag `v1.2.0`, DOI de
+  versión `10.5281/zenodo.25808315`
+  (`https://doi.org/10.5281/zenodo.25808315`) como versión nueva del
+  concepto `10.5281/zenodo.25800243`, sin mutar los registros v1.0.0 y
+  v1.1.0 y sin difusión. Detalle en `PUBLICACION_v1.2.0.md`.
