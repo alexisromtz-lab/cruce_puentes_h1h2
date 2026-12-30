@@ -25,5 +25,13 @@ benchmark del experimento H1+H2 (certificación exacta de rango frente a SVD
   hasta el 2026-12-30. El paquete se presenta como síntesis verificable y
   evaluación reproducible, no como novedad mundial.
 
+- **Publicación:** el paquete se deposita como registro independiente en
+  Zenodo, DOI `10.5281/zenodo.25800244`
+  (`https://doi.org/10.5281/zenodo.25800244`), y en el repositorio
+  público `https://github.com/alexisromtz-lab/cruce_puentes_h1h2`. Está
+  relacionado con el release previo de la línea (`10.5281/zenodo.25721713`)
+  y no es una nueva versión del concepto `25540889`. Ver
+  `PUBLICACION_v1.0.0.md`.
+
 No se publican rutas locales en los artefactos ni resultados sin
 certificado reproducible.

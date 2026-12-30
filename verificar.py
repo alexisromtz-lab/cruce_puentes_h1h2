@@ -180,6 +180,7 @@ def _verificar_artefactos(gt):
 
     for rel in ("README.md", "NOTICE.md", "PREREGISTRO_H1_H2.md",
                 "RESULTADO_H1_H2.md", "H0_ESQUELETO.md", "H0_REGISTRO.md",
+                ".zenodo.json", "CITATION.cff", "PUBLICACION_v1.0.0.md",
                 "resultados/benchmark.json",
                 "resultados/certificado_exacto.txt",
                 "resultados/ground_truth.json"):

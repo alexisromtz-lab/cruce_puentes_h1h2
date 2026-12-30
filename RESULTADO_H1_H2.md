@@ -202,5 +202,7 @@ detalle íntegro está en `H0_REGISTRO.md`.
   2026-12-30», nunca como inexistencia.
 
 El veredicto Go y las cifras medidas en las secciones 1–4 no cambian.
-H0 no abre H3, H4 ni H5, ni P3/P4/P7/P8, no asigna DOI ni publica: el
-commit sigue siendo local, sin push.
+H0 no abre H3, H4 ni H5, ni P3/P4/P7/P8, y en sí mismo no asigna DOI ni
+publica. La publicación posterior del paquete H1+H2 (commit de cierre,
+tag `v1.0.0`, depósito Zenodo y difusión) se documenta en
+`PUBLICACION_v1.0.0.md` y no modifica el veredicto ni las cifras.

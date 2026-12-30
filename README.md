@@ -14,7 +14,11 @@ de la línea `cruce_puentes`:
 El experimento preregistrado terminó con **veredicto Go para H2** en el
 banco fijo de 29 casos. La búsqueda de prior art (H0) se ejecutó el
 2026-12-30 con alcance y limitaciones declarados en `H0_REGISTRO.md`.
-Este repositorio queda empaquetado localmente, sin push y sin DOI nuevo.
+El paquete está publicado en el repositorio público
+`https://github.com/alexisromtz-lab/cruce_puentes_h1h2` (tag `v1.0.0`)
+y depositado en Zenodo con DOI `10.5281/zenodo.25800244`
+(`https://doi.org/10.5281/zenodo.25800244`); la nota de publicación es
+`PUBLICACION_v1.0.0.md`.
 
 ## Los tres registros (separados)
 
@@ -209,6 +213,9 @@ PREREGISTRO_H1_H2.md       preregistro fijado antes de medir (Enmiendas 1-3)
 RESULTADO_H1_H2.md         informe de resultado y matices del veredicto Go
 H0_ESQUELETO.md            protocolo fijado de prior art
 H0_REGISTRO.md             registro de ejecución H0, hallazgos y decisión
+.zenodo.json               metadatos del depósito Zenodo
+CITATION.cff               metadatos de cita (CFF 1.2.0)
+PUBLICACION_v1.0.0.md      nota de publicación, alcance y verificación
 rango_exacto.py            CLI/librería de rango exacto certificado (H1+H2)
 certificado_exacto.py      certificado exacto del banco de 29 casos
 benchmark.py               arnés empírico (capa medida, puede usar reloj/float64)
@@ -235,14 +242,15 @@ SHA256SUMS.txt             hashes SHA-256 de todos los archivos del paquete
 
 ## Estado de publicación
 
-- H0 ejecutado el 2026-12-30; registro en `H0_REGISTRO.md`. La búsqueda
-  no autoriza ni realiza depósito o publicación.
-- Commit local en este repositorio; **sin push, sin release y sin DOI
-  nuevo asignado todavía**.
-- Pendiente de autorización explícita del usuario: depósito Zenodo del
-  paquete, publicación y difusión (y, si se quiere una afirmación de
-  novedad más fuerte, completar las fuentes bloqueadas de H0 y el
-  rastreo de citas hacia delante).
-- No publicar rutas locales, ubicaciones de respaldo ni cifras sin el
-  certificado reproducible de este repositorio; no prometer descargas ni
-  DOI inexistentes.
+- H0 ejecutado el 2026-12-30; registro en `H0_REGISTRO.md`.
+- Publicación del 2026-12-30: repositorio público
+  `https://github.com/alexisromtz-lab/cruce_puentes_h1h2` (rama `main`,
+  tag `v1.0.0`, sin GitHub Release) y depósito Zenodo independiente con
+  DOI `10.5281/zenodo.25800244` (`https://doi.org/10.5281/zenodo.25800244`),
+  relacionado con el release previo de la línea `10.5281/zenodo.25721713`
+  (no es nueva versión del concepto `25540889`). El archivo determinista
+  `cruce_puentes_h1h2-v1.0.0.tar.gz` y su `.sha256` están en el depósito.
+- Difusión: correo técnico puntual, uno a uno, a contactos verificados;
+  los borradores y registros de envío quedan fuera del repositorio.
+- No se publican rutas locales, ubicaciones de respaldo, credenciales ni
+  cifras sin el certificado reproducible de este repositorio.

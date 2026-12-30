@@ -1,0 +1,39 @@
+{
+  "title": "cruce_puentes H1+H2: rango exacto certificado y filtro modular por perfil de Smith",
+  "description": "<p>Paquete autónomo GPL-3.0-or-later con el preregistro, el certificado exacto, el benchmark y la herramienta de certificación exacta de rango de la línea cruce_puentes (H1 y H2).</p><p>H1: rango exacto verificable con aritmética exacta (int, fractions.Fraction y Z[φ]), sin float, reloj ni red. H2: pipeline modular (primos 11, 2, 3; refinamiento Z/p² en enteros; F_p[φ] en Z[φ]) que intenta certificar rango pleno temprano antes de pagar una SNF exacta completa.</p><p>Verificado en el banco fijo de 29 casos (22 en el subconjunto L con min(m,n) ≥ 12): certificado exacto con cadenas SNF, rigideces y rangos en Z[φ]; benchmark con 5 repeticiones aisladas y mediana. (a) SVD float64: 5 errores de rango y 1 duda, todos en z12_k4..z12_k12; (b) SNF exacta: 0 errores, suma de medianas en L 13.219104083 s; (c) pipeline modular: 0 errores, 24 CERT_MOD_P y 5 FALLBACK_SNF, suma de medianas en L 6.38800921 s. Regla preregistrada G1–G5: las cinco pasan; veredicto Go para H2 solo para este banco, entorno (CPython 3.9.6, numpy 2.0.2, Darwin 25.5.0, arm64) y métodos probados.</p><p>Límites declarados: los 5 casos con fallback son más lentos que la SNF exacta (speedups 0.25–0.78); G4 no demuestra ahorro de memoria; en Z[φ] el prototipo siempre hace fallback; H0 (prior art) se ejecutó el 2026-12-30 con escenario B parcial en componentes y sin precedente directo del pipeline completo en las fuentes consultadas hasta esa fecha; no se reclama novedad mundial, algoritmo nuevo, ni reducción de latencia o energía; no se incluyen H3, H4 ni H5.</p><p>Código GPL-3.0-or-later; documentación CC-BY-4.0. Repositorio: https://github.com/alexisromtz-lab/cruce_puentes_h1h2. Relacionado con el release previo de la línea, DOI 10.5281/zenodo.25721713.</p>",
+  "creators": [
+    {
+      "name": "Román Martínez, José Alexis",
+      "orcid": "0009-0001-9116-075X"
+    }
+  ],
+  "upload_type": "software",
+  "license": "gpl-3.0-or-later",
+  "access_right": "open",
+  "version": "1.0.0",
+  "publication_date": "2026-12-30",
+  "language": "spa",
+  "keywords": [
+    "exact arithmetic",
+    "exact rank certification",
+    "Smith normal form",
+    "modular rank",
+    "golden ratio ring",
+    "reproducible benchmark"
+  ],
+  "related_identifiers": [
+    {
+      "identifier": "https://github.com/alexisromtz-lab/cruce_puentes_h1h2",
+      "relation": "isSupplementTo",
+      "resource_type": "software",
+      "scheme": "url"
+    },
+    {
+      "identifier": "10.5281/zenodo.25721713",
+      "relation": "references",
+      "resource_type": "software",
+      "scheme": "doi"
+    }
+  ],
+  "notes": "Paquete aislado H1+H2 de la línea cruce_puentes; no es una nueva versión del concepto 25540889. Código GPL-3.0-or-later; documentación CC-BY-4.0. Repositorio: https://github.com/alexisromtz-lab/cruce_puentes_h1h2 (tag v1.0.0). Relacionado con el release previo v1.1.0 (DOI 10.5281/zenodo.25721713). Escenario H0: B parcial en componentes; sin precedente directo del pipeline completo en las fuentes consultadas hasta el 2026-12-30. No se reclama novedad mundial ni reducción de latencia o energía."
+}
