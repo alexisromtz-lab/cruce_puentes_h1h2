@@ -75,7 +75,9 @@ reloj, red ni aleatoriedad. Implementa el método (c) del benchmark:
 - **Matriz en `Z[φ]`** (`φ² = φ + 1`, filas dispersas): prueba `rank` en
   `F_11[φ]/(φ²-φ-1)` por ambas raíces (`φ→4`, `φ→8`, máximo), luego
   `F_2` y `F_3` sobre el cociente `F_{p²}`; si no certifica, calcula SNF
-  exacta en `Z[φ]`.
+  exacta en `Z[φ]` (vía optimizada del banco P6 para factores `2` y `π`, y
+  SNF euclídea densa si aparecen otros primos de torsión, de modo que el
+  rango exacto está cubierto para cualquier matriz de `Z[φ]`).
 
 Un certificado modular solo se emite cuando el rango modular alcanza
 `min(m,n)`; eso garantiza un menor no nulo módulo `p` (o `p²`) y, por
@@ -148,11 +150,12 @@ shasum -a 256 -c SHA256SUMS.txt
 
 `verificar.py` comprueba con aritmética exacta (`Fraction`): el
 certificado y el ground truth, que `rango_exacto.py` reproduce los 29
-rangos y estados esperados, casos sintéticos de cada certificado y
-rechazo de entradas inválidas, la consistencia de `benchmark.json`, el
-recaulculo exacto de G1–G5 y el veredicto Go, la ausencia de rutas
-locales o marcas temporales en artefactos, y todos los hashes de
-`SHA256SUMS.txt`.
+rangos y estados esperados, casos sintéticos de cada certificado
+(incluido el fallback general en `Z[φ]`) y rechazo de entradas inválidas,
+la consistencia de `benchmark.json`, el recálculo exacto de G1–G5 y el
+veredicto Go, la ausencia de rutas locales o marcas temporales en
+artefactos y documentación, cero `__pycache__`/`*.pyc`/`.DS_Store`, y
+todos los hashes de `SHA256SUMS.txt`.
 
 ## Estructura del repositorio
 

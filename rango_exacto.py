@@ -12,7 +12,9 @@ aleatoriedad). Implementa el metodo (c) del preregistro H1+H2:
    1. rango modular en F_11[phi]/(phi^2-phi-1) por las dos raices
       (phi -> 4 y phi -> 8), tomando el maximo;
    2. rango sobre F_p[phi]/(phi^2-phi-1) para p en (2, 3) (cuerpo F_{p^2});
-   3. si ningun filtro certifica rango pleno, SNF exacta (snf_global_auto).
+   3. si ningun filtro certifica rango pleno, SNF exacta (snf_global_auto;
+      si aparecen primos de torsion distintos de 2 y pi = phi - 3, SNF
+      euclidea densa exacta sobre todo Z[phi]).
 
 Un certificado modular se emite solo cuando el rango modular baja hasta el
 minimo de las dimensiones; en ese caso el rango exacto es pleno y queda
@@ -35,7 +37,7 @@ from exacto.modular import (
 )
 from exacto.perfil_familias_invariantes import rho_mod_pk
 from exacto.perfil_raices_realizabilidad import snf_diag
-from exacto.perfil_truncacion_4d_snf_global import snf_global_auto
+from exacto.perfil_truncacion_4d_snf_global import dense_snf, snf_global_auto
 
 PRIMOS_ENTEROS = (11, 2, 3)
 PRIMOS_PHI = (11, 2, 3)
@@ -143,6 +145,23 @@ def rango_exacto_phi(filas):
     return _rango_exacto_phi_con_n(filas, m, n)
 
 
+def _rango_snf_phi(filas, m, n):
+    """Rango exacto en Z[phi] de filas dispersas.
+
+    Se intenta primero la SNF global optimizada del par 600/120 (rapida
+    cuando los factores de torsion solo usan 2 y pi = phi - 3). Si el
+    anillo tiene otros primos, se usa la SNF euclidea densa, valida para
+    todo Z[phi], para devolver el rango exacto.
+    """
+    try:
+        comp, _etapas = snf_global_auto(filas)
+        return len(comp)
+    except AssertionError:
+        matriz = [[filas[i].get(c, (0, 0)) for c in range(n)]
+                  for i in range(m)]
+        return len(dense_snf(matriz))
+
+
 def _rango_exacto_phi_con_n(filas, m, n):
     minmn = m if m < n else n
     if minmn == 0:
@@ -164,8 +183,8 @@ def _rango_exacto_phi_con_n(filas, m, n):
         if r == minmn:
             return {"rango": r, "certificado": "mod_p_phi", "primo": p,
                     "raices": raices, "intentos": intentos}
-    comp, _etapas = snf_global_auto(filas)
-    return {"rango": len(comp), "certificado": "snf_phi", "primo": None,
+    return {"rango": _rango_snf_phi(filas, m, n),
+            "certificado": "snf_phi", "primo": None,
             "raices": None, "intentos": intentos}
 
 

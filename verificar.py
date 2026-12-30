@@ -143,6 +143,13 @@ def _verificar_sinteticos(lineas):
     assert r["rango"] == 1 and r["certificado"] == "snf_phi"
     assert r["intentos"] == 4 and not r["rango_pleno"]
 
+    # Z[phi] con un primo ajeno a 2 y pi: la SNF euclidea densa da rango 1.
+    phi_primo_3 = ('{"tipo":"phi","n":2,'
+                   '"filas":[[[0,3,0]],[]]}')
+    r = certificar_entrada(cargar_json_estricto(phi_primo_3))
+    assert r["rango"] == 1 and r["certificado"] == "snf_phi"
+    assert r["intentos"] == 4 and not r["rango_pleno"]
+
     # Entradas invalidas rechazadas de forma determinista.
     invalidos = [
         "[[1.0]]",
@@ -159,7 +166,7 @@ def _verificar_sinteticos(lineas):
         except ValueError:
             continue
         raise AssertionError("entrada invalida aceptada: %s" % txt)
-    lineas.append("sinteticos: 7 certificados OK; 6 entradas invalidas rechazadas")
+    lineas.append("sinteticos: 8 certificados OK; 6 entradas invalidas rechazadas")
 
 
 def _verificar_artefactos(gt):
@@ -171,7 +178,8 @@ def _verificar_artefactos(gt):
     assert gt_fichero == gt
     assert len(gt) == 29
 
-    for rel in ("resultados/benchmark.json",
+    for rel in ("README.md", "NOTICE.md", "PREREGISTRO_H1_H2.md",
+                "RESULTADO_H1_H2.md", "resultados/benchmark.json",
                 "resultados/certificado_exacto.txt",
                 "resultados/ground_truth.json"):
         txt = _leer(rel)
@@ -261,9 +269,33 @@ def _verificar_benchmark(banco, gt, lineas):
     assert g["G1"]["n_errores_c"] == 0
     assert g["G2"]["candidatos_a_falla_o_duda_y_c_ok"] == cand
     assert g["G2"]["f_recuperadores_globales"] == []
+    # Los agregados publicados se derivaron en la capa empirica con float;
+    # se contrastan con el recalculo exacto con tolerancia racional 1e-9.
+    tol = Fraction(1, 10 ** 9)
+    assert abs(Fraction(g["G3"]["mediana_speedup_b_sobre_c_en_L"])
+               - med_speedup) <= tol
+    assert abs(Fraction(g["G4"]["mediana_ratio_mem_c_sobre_b_en_L"])
+               - med_ratio) <= tol
+    assert abs(Fraction(g["G5"]["suma_t_b_L_s"]) - sum_b) <= tol
+    assert abs(Fraction(g["G5"]["suma_t_c_L_s"]) - sum_c) <= tol
     lineas.append("benchmark: G1..G5 OK; veredicto=Go; L=%d" % len(ids_L))
     lineas.append("G3 mediana exacta speedup>=2 OK; G4 mediana ratio<=5/4 OK; "
                   "G5 suma t_c<=t_b OK")
+
+
+def _verificar_limpieza(lineas):
+    sucios = []
+    for base, dirs, files in os.walk(AQUI):
+        if ".git" in dirs:
+            dirs.remove(".git")
+        for d in dirs:
+            if d == "__pycache__":
+                sucios.append(os.path.join(base, d))
+        for fn in files:
+            if fn.endswith(".pyc") or fn == ".DS_Store":
+                sucios.append(os.path.join(base, fn))
+    assert not sucios, sucios
+    lineas.append("limpieza: 0 __pycache__, 0 *.pyc, 0 .DS_Store")
 
 
 def _verificar_manifiesto(lineas):
@@ -317,6 +349,7 @@ def main():
     _verificar_metodo_c(banco, gt, lineas)
     _verificar_sinteticos(lineas)
     _verificar_benchmark(banco, gt, lineas)
+    _verificar_limpieza(lineas)
     _verificar_manifiesto(lineas)
     lineas.append("TODO OK: verificar.py")
     print("\n".join(lineas))

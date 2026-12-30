@@ -156,7 +156,8 @@ GPL-3.0-or-later sin alterar el preregistro ni los artefactos medidos:
 
 - `rango_exacto.py`: CLI y biblioteca de certificación exacta de rango
   que implementa el pipeline (c) del benchmark (filtros modulares con
-  fallback a SNF exacta; enteros y `Z[phi]`; sin `float`, reloj ni red).
+  fallback a SNF exacta; enteros y `Z[phi]`, con SNF euclídea densa para
+  primos de torsión distintos de `2` y `pi`; sin `float`, reloj ni red).
 - `verificar.py`: autoverificación determinista del paquete con
   aritmética exacta (`Fraction`): certificado, ground truth, reproducción
   de los 29 rangos y estados con el método (c), casos sintéticos, rechazo
