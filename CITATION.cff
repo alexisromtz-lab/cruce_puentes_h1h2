@@ -11,21 +11,29 @@ abstract: >-
   refinement for integer matrices; F_p[phi] and p-adic k=2 refinement
   for Z[phi]; exact fallback by Bareiss and Z[phi] exact rank) that tries
   to certify full rank early before paying for a complete exact Smith
-  normal form. Version 1.1.0 applies a preregistered amendment over the
-  same fixed bank of 29 cases (22 in subset L with min(m,n) >= 12) and
-  does not rewrite the verdict or figures of 1.0.0. Results 1.1.0: SVD
-  float64 makes 5 rank errors and 1 doubt (z12_k4..z12_k12); exact SNF
-  makes 0 errors; the modular pipeline makes 0 errors (24 CERT_MOD_P and
-  5 FALLBACK_EXACTO); median time speedup b/c in L is 6.6403; median
-  tracemalloc ratio c/b in L is 0.691304347826087; sum of median times in
-  L is 10.622680001 s for exact SNF and 3.091654496 s for the modular
-  pipeline. All five preregistered rules G1-G5 pass; verdict Go for H2
-  only for this bank, environment (CPython 3.9.6, numpy 2.0.2,
-  Darwin 25.5.0, arm64) and tested methods. Limits: fallbacks improved
-  over 1.0.0 but remain slower than exact SNF in 4 of 5 fallback cases;
-  tracemalloc ratio is above 1 in the 5 fallbacks; the two Z[phi] bank
-  cases are rank-deficient so they still fall back even though k=2
-  refinement is implemented and validated; prior-art search H0 was
+  normal form. Version 1.2.0 applies a preregistered amendment over the
+  same fixed bank of 29 cases (22 in subset L with min(m,n) >= 12), the
+  same methods (a) and (b) and the same rules G1-G5; it adds rule G6 and
+  does not rewrite the verdict or figures of 1.0.0 or 1.1.0. In 1.2.0 the
+  modular stage is pruned on rank-deficient matrices (early stop when the
+  modular rank exceeds min(m,n)//2 without certifying full rank) and the
+  exact fallback is cheaper without changing the returned rank. Results
+  1.2.0: SVD float64 makes 5 rank errors and 1 doubt (z12_k4..z12_k12);
+  exact SNF makes 0 errors; the modular pipeline makes 0 errors (24
+  CERT_MOD_P and 5 FALLBACK_EXACTO); median time speedup b/c in L is
+  8.5283; median tracemalloc ratio c/b in L is 0.691304347826087; sum of
+  median times in L is 29.772553501 s for exact SNF and 4.518632625 s for
+  the modular pipeline. All six preregistered rules G1-G6 pass; verdict
+  Go for H2 only for this bank, environment (CPython 3.9.6, numpy 2.0.2,
+  Darwin 25.5.0, arm64) and tested methods. In F = {rig_16, rig_24,
+  rig_600_base, rig_600_trunc, z12_half}, t_c <= t_b in all 5 cases (b/c
+  2.0392, 2.3691, 2.1920, 2.6344 and 1.8899; attempts 1, 1, 2, 2 and 1).
+  Limits: the aggressive pruning may fall back to exact on full-rank
+  matrices that 1.1.0 would certify at a later prime, preserving the
+  exact rank with no false positives; the fallback still returns only
+  rank (declared asymmetry against complete SNF); the tracemalloc ratio
+  in fallback is diagnostic (0.84-3.71); the two Z[phi] bank cases are
+  rank-deficient so they still fall back; prior-art search H0 was
   executed on 2026-12-30 with scenario B partial in components and no
   direct precedent for the complete pipeline in sources consulted up to
   that date; no claim of worldwide novelty, new algorithm, or
@@ -35,12 +43,12 @@ authors:
     given-names: "José Alexis"
     orcid: "https://orcid.org/0009-0001-9116-075X"
     affiliation: "Independiente"
-version: 1.1.0
+version: 1.2.0
 date-released: 2026-12-30
 license: GPL-3.0-or-later
 repository-code: "https://github.com/alexisromtz-lab/cruce_puentes_h1h2"
-doi: 10.5281/zenodo.25803608
-url: "https://doi.org/10.5281/zenodo.25803608"
+# El DOI de la versión 1.2.0 se añadirá tras el depósito Zenodo, que
+# queda pendiente de instrucción explícita del usuario.
 keywords:
   - exact arithmetic
   - exact rank certification

@@ -12,17 +12,23 @@ de la línea `cruce_puentes`:
   completa.
 
 El experimento preregistrado terminó con **veredicto Go para H2** en el
-banco fijo de 29 casos. La versión actual es **v1.1.0** (enmienda
-`PREREGISTRO_v1.1.0.md`, DOI `10.5281/zenodo.25803608`), que ataca los
-tres límites declarados de v1.0.0 sin reescribir su veredicto ni sus
-cifras. La versión v1.0.0 se conserva en el tag `v1.0.0` y en el
-depósito Zenodo `10.5281/zenodo.25800244`
+banco fijo de 29 casos. La versión actual es **v1.2.0** (enmienda
+`PREREGISTRO_v1.2.0.md`, fijada en el commit `113c997` antes de
+implementar y medir), que ataca el Límite 1 de v1.1.0 (poda modular en
+rango deficiente y abaratamiento del fallback exacto) y añade la regla
+G6, sin reescribir el veredicto ni las cifras de v1.0.0 ni de v1.1.0;
+v1.2.0 es terminal para el Límite 1. v1.2.0 está cerrada y verificada
+localmente; su publicación (tag, push, Zenodo) queda pendiente de
+instrucción explícita del usuario y se documenta en
+`PUBLICACION_v1.2.0.md`. La versión v1.0.0 se conserva en el tag
+`v1.0.0` y en el depósito Zenodo `10.5281/zenodo.25800244`
 (`https://doi.org/10.5281/zenodo.25800244`), documentado en
-`PUBLICACION_v1.0.0.md`; v1.1.0 es una versión nueva del mismo concepto
-Zenodo `10.5281/zenodo.25800243`, con nota en `PUBLICACION_v1.1.0.md`.
-La búsqueda de prior art (H0) se ejecutó el 2026-12-30 con alcance y
-limitaciones declarados en `H0_REGISTRO.md`. El paquete está publicado
-en el repositorio público
+`PUBLICACION_v1.0.0.md`; v1.1.0 se conserva en el tag `v1.1.0` y en el
+DOI `10.5281/zenodo.25803608`, con nota en `PUBLICACION_v1.1.0.md`.
+Ambas son versiones del mismo concepto Zenodo
+`10.5281/zenodo.25800243`. La búsqueda de prior art (H0) se ejecutó el
+2026-12-30 con alcance y limitaciones declarados en `H0_REGISTRO.md`. El
+paquete está publicado en el repositorio público
 `https://github.com/alexisromtz-lab/cruce_puentes_h1h2` (tags `v1.0.0`
 y `v1.1.0`).
 
@@ -36,30 +42,33 @@ y `v1.1.0`).
    comparan (a) SVD `float64`, (b) SNF exacta completa y (c) pipeline
    modular con fallback, en subprocesos aislados, 5 repeticiones por
    (caso, método), mediana. Salida: `resultados/benchmark.json` (esquema
-   `h1h2-benchmark-v2` en v1.1.0, con memoria por `tracemalloc`; sin
-   rutas locales ni marcas temporales).
+   `h1h2-benchmark-v3` en v1.2.0, con memoria por `tracemalloc` y G6;
+   sin rutas locales ni marcas temporales).
 3. **Registro de hipótesis (veredicto):** regla binaria G1–G5 fijada en
-   `PREREGISTRO_H1_H2.md` (con Enmiendas 1–3) antes de medir, y enmienda
-   `PREREGISTRO_v1.1.0.md` para v1.1.0 (mismos umbrales; G4 medida con
-   `tracemalloc` en bytes). El veredicto y sus matices están en
-   `RESULTADO_H1_H2.md`.
+   `PREREGISTRO_H1_H2.md` (con Enmiendas 1–3) antes de medir, enmienda
+   `PREREGISTRO_v1.1.0.md` (mismos umbrales; G4 con `tracemalloc` en
+   bytes) y enmienda `PREREGISTRO_v1.2.0.md` (G1–G5 idénticas y G6 nueva
+   caso por caso en los 5 deficientes). El veredicto y sus matices están
+   en `RESULTADO_H1_H2.md`.
 
-Resumen de la regla G1–G5 de v1.1.0 sobre el subconjunto L (22 casos con
+Resumen de la regla G1–G6 de v1.2.0 sobre el subconjunto L (22 casos con
 `min(m,n) ≥ 12`):
 
-| regla | condición preregistrada | medido v1.1.0 | pasa |
+| regla | condición preregistrada | medido v1.2.0 | pasa |
 |---|---|---|---|
 | G1 | 0 errores de (c) en los 29 casos | 0 errores | sí |
 | G2 | (a) falla o duda y (c) acierta; ningún `f` uniforme recupera todo | `z12_k4..z12_k12`; 0 `f` global | sí |
-| G3 | mediana en L de `t_b/t_c ≥ 2.0` | 6.640 | sí |
+| G3 | mediana en L de `t_b/t_c ≥ 2.0` | 8.528 | sí |
 | G4 | mediana en L de `traza_c/max(traza_b,1) ≤ 1.25` | 0.691 | sí |
-| G5 | suma de medianas `t_c ≤ t_b` en L | 3.092 s ≤ 10.623 s | sí |
+| G5 | suma de medianas `t_c ≤ t_b` en L | 4.519 s ≤ 29.773 s | sí |
+| G6 | en F, `t_c ≤ t_b` caso por caso (5/5, sin margen) | b/c 1.89–2.63 en los 5 | sí |
 
 **Veredicto: Go para H2** (solo para este banco, este entorno y estos
-métodos; el veredicto y las cifras de v1.0.0 no se reescriben y siguen
-en `RESULTADO_H1_H2.md` y `PUBLICACION_v1.0.0.md`).
+métodos; el veredicto y las cifras de v1.0.0 y v1.1.0 no se reescriben y
+siguen en `RESULTADO_H1_H2.md`, `PUBLICACION_v1.0.0.md` y
+`PUBLICACION_v1.1.0.md`).
 
-Matices obligatorios del resultado v1.1.0:
+Matices obligatorios del resultado v1.2.0:
 
 - (a) `float64` comete 5 errores de rango y 1 duda, todos en `Z12`
   (`z12_k4..z12_k12`): la matriz redondeada es esencialmente singular por
@@ -70,23 +79,31 @@ Matices obligatorios del resultado v1.1.0:
   `rig_600_base`, `rig_600_trunc`, `z12_half`). En el banco no hay
   ningún `CERT_PADIC`; los certificados `padic_p2` y `padic_p2_phi` se
   cubren con casos sintéticos.
-- El fallback de v1.1.0 mejora a v1.0.0, pero sigue siendo más lento
-  que (b) en 4 de 5 casos fallback (speedups 0.43–1.17; solo
-  `rig_600_trunc` supera 1). La ventaja temporal agregada proviene de
-  los casos que certifican temprano.
-- G4 pasa con la nueva medida por `tracemalloc` (mediana 0.691 ≤ 1.25),
-  pero no es ahorro uniforme: los 5 fallbacks tienen ratio de traza
-  > 1 (1.30–3.58). El ratio heredado de `ru_maxrss` sigue en 0.0 como
-  diagnóstico y no decide G4; la traza mide memoria Python incremental,
-  no la RSS total.
-- En `Z[φ]` el refinamiento `p`-ádico `k=2` ya está implementado y
+- La parada temprana poda la etapa modular estéril: los fallbacks pasan
+  de 6 a 1 intento en enteros y de 8 a 2 en `Z[φ]` (dos raíces de
+  `p=11`; `rho_2_phi_por_primo` queda `{}` porque se omite `k=2`). Todo
+  certificado modular sigue siendo de rango pleno; la poda puede caer al
+  exacto en matrices de rango pleno que v1.1.0 certificaría en un primo
+  posterior, sin cambiar el rango exacto.
+- Los 5 fallbacks cumplen G6: b/c 2.0392 (`rig_16`), 2.3691 (`rig_24`),
+  2.1920 (`rig_600_base`), 2.6344 (`rig_600_trunc`) y 1.8899
+  (`z12_half`). El fallback sigue devolviendo solo rango (asimetría
+  declarada frente a la SNF completa de (b)).
+- G4 pasa con `tracemalloc` (mediana en L 0.691 ≤ 1.25), pero no es
+  ahorro uniforme: en fallback el ratio de traza es diagnóstico (1.2931,
+  1.1422, 3.7113, 3.0089 y 0.8447) y el pico incluye etapa modular y
+  exacto. El ratio heredado de `ru_maxrss` sigue en 0.0 como diagnóstico
+  y no decide G4; la traza mide memoria Python incremental, no la RSS
+  total.
+- En `Z[φ]` el refinamiento `p`-ádico `k=2` sigue implementado y
   validado, pero los dos casos `Z[φ]` del banco son deficientes en rango
-  (`470 < 480` y `508 < 524`), así que siguen haciendo fallback exacto
-  (`rho_2` por primo se reporta como diagnóstico).
+  (`470 < 480` y `508 < 524`), así que siguen haciendo fallback exacto;
+  no se abre un banco nuevo.
 - No se reclama novedad mundial, ni reducción de latencia o energía, ni
   superioridad general de SNF. H0 quedó ejecutado con el alcance y las
   limitaciones de `H0_REGISTRO.md` (B parcial en componentes); no se
-  abren H3, H4 ni H5, ni P3/P4/P7/P8.
+  abren H3, H4 ni H5, ni P3/P4/P7/P8. v1.2.0 es terminal para el Límite
+  1 (D3): no habrá v1.3.0 por el mismo tema.
 
 ## Antecedentes H0 y postura de presentación
 
@@ -133,15 +150,19 @@ reloj, red ni aleatoriedad. Implementa el método (c) del benchmark:
 - **Matriz entera densa:** prueba `rank mod p` para `p ∈ (11, 2, 3)`; si
   no es pleno, prueba `rho_mod_p2` sobre `Z/p^2`; si tampoco, calcula el
   rango exacto por `rango_bareiss` (Bareiss fracción-libre con pivoteo
-  completo).
+  por menor valor absoluto en la columna activa). En v1.2.0, si el rango
+  modular de un primo no certifica rango pleno pero supera
+  `min(m,n)//2`, se omiten el refinamiento y los primos restantes y se
+  pasa al fallback exacto.
 - **Matriz en `Z[φ]`** (`φ² = φ + 1`, filas dispersas): prueba `rank` en
   `F_11[φ]/(φ²-φ-1)` por ambas raíces (`φ→4`, `φ→8`, máximo), luego
   `F_2` y `F_3` sobre el cociente `F_{p²}`; si no certifica, prueba
   refinamiento `p`-ádico `k=2` (para `p=11`, raíces levantadas `φ→37` y
   `φ→85` módulo `121`; para `p=2,3`, `rho_phi_p2_inert` sobre `O/(p²)`);
   si tampoco, calcula el rango exacto en `Z[φ]` por `rango_phi_exacto`
-  (pivotes unidad, promoción iterativa por `2` o `π = φ - 3`,
-  realificación y `rango_bareiss`).
+  (pivotes unidad con columnas base indexadas por heap, promoción
+  iterativa por `2` o `π = φ - 3`, realificación y `rango_bareiss`). La
+  misma parada temprana v1.2.0 se aplica en `Z[φ]`.
 
 Un certificado modular solo se emite cuando el rango modular alcanza
 `min(m,n)`; eso garantiza un menor no nulo módulo `p` (o `p²`) y, por
@@ -209,10 +230,14 @@ PYTHONDONTWRITEBYTECODE=1 python3 -B certificado_exacto.py
 # 2) Registro empírico (re-mide 29 casos x 3 metodos x 5 repeticiones)
 PYTHONDONTWRITEBYTECODE=1 python3 -B benchmark.py
 
-# 3) Autoverificación completa del paquete (RC 0; termina con TODO OK)
+# 3) Validaciones §5 de las enmiendas (RC 0; terminan con TODO OK)
+PYTHONDONTWRITEBYTECODE=1 python3 -B validar_v11.py
+PYTHONDONTWRITEBYTECODE=1 python3 -B validar_v12.py
+
+# 4) Autoverificación completa del paquete (RC 0; termina con TODO OK)
 PYTHONDONTWRITEBYTECODE=1 python3 -B verificar.py
 
-# 4) Manifiesto de integridad
+# 5) Manifiesto de integridad
 shasum -a 256 -c SHA256SUMS.txt
 ```
 
@@ -220,11 +245,12 @@ shasum -a 256 -c SHA256SUMS.txt
 certificado y el ground truth, que `rango_exacto.py` reproduce los 29
 rangos y estados esperados, casos sintéticos de cada certificado
 (incluido el fallback general en `Z[φ]`) y rechazo de entradas inválidas,
-la consistencia de `benchmark.json`, el recálculo exacto de G1–G5 y el
-veredicto Go, la presencia del registro H0 y de sus identificadores
-estables, la ausencia de rutas locales o marcas temporales en artefactos
-y documentación, cero `__pycache__`/`*.pyc`/`.DS_Store`, y todos los
-hashes de `SHA256SUMS.txt`.
+la consistencia de `benchmark.json` (esquema v3), el recálculo exacto de
+G1–G6 y el veredicto, los diagnósticos de F, la presencia del registro H0
+y de sus identificadores estables, la ausencia de rutas locales o marcas
+temporales en artefactos y documentación, cero
+`__pycache__`/`*.pyc`/`.DS_Store`, y todos los hashes de
+`SHA256SUMS.txt`.
 
 ## Estructura del repositorio
 
@@ -235,6 +261,7 @@ LICENSE                    GPL-3.0-or-later
 LICENSE-CC-BY-4.0.txt      licencia de documentación
 PREREGISTRO_H1_H2.md       preregistro fijado antes de medir (Enmiendas 1-3)
 PREREGISTRO_v1.1.0.md      enmienda v1.1.0 fijada antes de su medición oficial
+PREREGISTRO_v1.2.0.md      enmienda v1.2.0 (Límite 1, G6 y cierre terminal)
 RESULTADO_H1_H2.md         informe de resultado y matices del veredicto Go
 H0_ESQUELETO.md            protocolo fijado de prior art
 H0_REGISTRO.md             registro de ejecución H0, hallazgos y decisión
@@ -242,17 +269,19 @@ H0_REGISTRO.md             registro de ejecución H0, hallazgos y decisión
 CITATION.cff               metadatos de cita (CFF 1.2.0)
 PUBLICACION_v1.0.0.md      nota de publicación, alcance y verificación
 PUBLICACION_v1.1.0.md      nota de publicación v1.1.0 (versión del concepto)
+PUBLICACION_v1.2.0.md      nota v1.2.0 (cerrada en local; publicación pendiente)
 rango_exacto.py            CLI/librería de rango exacto certificado (H1+H2)
 certificado_exacto.py      certificado exacto del banco de 29 casos
 benchmark.py               arnés empírico (capa medida, puede usar reloj/float64)
 metodo_worker.py           trabajador aislado de (a)/(b)/(c)
 validar_v11.py             validaciones §5 de v1.1.0 (semilla fija, sin random)
+validar_v12.py             validaciones §5 de v1.2.0 (oráculos v1.1.0, poda)
 verificar.py               autoverificación determinista del paquete
 exacto/                    módulos exactos (int/Fraction/Z[φ], sin floats)
 resultados/
   certificado_exacto.txt   salida del certificado exacto
   ground_truth.json        rangos exactos de los 29 casos
-  benchmark.json           mediciones, barrido de tolerancia y G1-G5
+  benchmark.json           mediciones, barrido de tolerancia y G1-G6
 SHA256SUMS.txt             hashes SHA-256 de todos los archivos del paquete
 ```
 
@@ -283,9 +312,12 @@ SHA256SUMS.txt             hashes SHA-256 de todos los archivos del paquete
   tag `v1.1.0` en el mismo repositorio; el depósito v1.0.0 no se muta.
   Archivo determinista `cruce_puentes_h1h2-v1.1.0.tar.gz` y su `.sha256`.
   Detalle en `PUBLICACION_v1.1.0.md`.
+- v1.2.0 del 2026-12-30: cerrada y verificada localmente; **no
+  publicada** todavía. Tag, push, Zenodo y difusión quedan pendientes de
+  instrucción explícita del usuario. Detalle en `PUBLICACION_v1.2.0.md`.
 - Difusión v1.0.0: correo técnico puntual, uno a uno, a contactos
   verificados; los borradores y registros de envío quedan fuera del
-  repositorio. No se reenvían correos por v1.1.0 sin instrucción
-  explícita.
+  repositorio. No se reenvían correos por v1.1.0 ni v1.2.0 sin
+  instrucción explícita.
 - No se publican rutas locales, ubicaciones de respaldo, credenciales ni
   cifras sin el certificado reproducible de este repositorio.
