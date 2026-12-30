@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""rango_exacto.py — certificador exacto de rango (H1+H2).
+"""rango_exacto.py — certificador exacto de rango (H1+H2, v1.2.0).
 
 Aritmetica exacta unicamente (int, sin float, sin reloj, sin red, sin
 aleatoriedad). Implementa el metodo (c) del preregistro H1+H2:
@@ -7,8 +7,12 @@ aleatoriedad). Implementa el metodo (c) del preregistro H1+H2:
 - Matrices enteras densas (orden fijo de primos 11, 2, 3):
    1. rango sobre F_p;
    2. si no es rango pleno, refinamiento rho_mod_p2 sobre Z/p^2;
-   3. si ningun filtro certifica rango pleno, rango exacto por Bareiss
-      fraccion-libre con pivoteo completo (rango_bareiss).
+   3. parada temprana v1.2.0: si el primer primo ya da un rango modular
+      alto (r > min(m,n)//2) pero no pleno, se omite el refinamiento k=2
+      y el resto de primos (intentos estructuralmente esteriles) y se
+      pasa al fallback exacto;
+   4. si ningun filtro certifica rango pleno, rango exacto por Bareiss
+      fraccion-libre con pivoteo completo por tamano (rango_bareiss).
 - Matrices en Z[phi] (filas dispersas, phi^2 = phi + 1):
    1. rango modular en F_11[phi]/(phi^2-phi-1) por las dos raices
       (phi -> 4 y phi -> 8), tomando el maximo; para p en (2, 3),
@@ -16,9 +20,10 @@ aleatoriedad). Implementa el metodo (c) del preregistro H1+H2:
    2. si no es rango pleno, refinamiento p-adico k=2: para p=11 las
       raices levantadas phi -> 37 y phi -> 85 modulo 121; para p=2,3
       rho_phi_p2_inert sobre O/(p^2);
-   3. si ningun filtro certifica rango pleno, rango exacto en Z[phi] por
-      rango_phi_exacto (pivotes unidad, promocion por 2/pi, realificacion
-      y Bareiss).
+   3. misma parada temprana v1.2.0 que en enteros;
+   4. si ningun filtro certifica rango pleno, rango exacto en Z[phi] por
+      rango_phi_exacto (pivotes unidad indexados por columna base,
+      promocion por 2/pi, realificacion y Bareiss).
 
 Un certificado modular se emite solo cuando el rango modular alcanza el
 minimo de las dimensiones; en ese caso un menor no nulo modulo p^k
@@ -128,6 +133,8 @@ def rango_exacto_entero(M):
         if r1 == minmn:
             return {"rango": r1, "certificado": "mod_p", "primo": p,
                     "raices": None, "intentos": intentos}
+        if r1 > minmn // 2:
+            break
         r2 = rho_mod_p2(M, p)
         intentos += 1
         if r2 == minmn:
@@ -160,33 +167,35 @@ def _rango_exacto_phi_con_n(filas, m, n):
     intentos = 0
     for p in PRIMOS_PHI:
         if p == 11:
-            r1 = rango_phi_raiz(filas, 11, 4)
+            r_a = rango_phi_raiz(filas, 11, 4)
             intentos += 1
-            r2 = rango_phi_raiz(filas, 11, 8)
+            r_b = rango_phi_raiz(filas, 11, 8)
             intentos += 1
-            r = r1 if r1 >= r2 else r2
+            r_mod = r_a if r_a >= r_b else r_b
             raices = [4, 8]
         else:
-            r = rango_phi_modular(filas, p)
+            r_mod = rango_phi_modular(filas, p)
             intentos += 1
             raices = None
-        if r == minmn:
-            return {"rango": r, "certificado": "mod_p_phi", "primo": p,
+        if r_mod == minmn:
+            return {"rango": r_mod, "certificado": "mod_p_phi", "primo": p,
                     "raices": raices, "intentos": intentos}
+        if r_mod > minmn // 2:
+            break
         if p == 11:
-            r1 = rho_phi_p2_raiz(filas, 11, RAICES_P2_11[0])
+            r_p1 = rho_phi_p2_raiz(filas, 11, RAICES_P2_11[0])
             intentos += 1
-            r2 = rho_phi_p2_raiz(filas, 11, RAICES_P2_11[1])
+            r_p2 = rho_phi_p2_raiz(filas, 11, RAICES_P2_11[1])
             intentos += 1
-            r = r1 if r1 >= r2 else r2
+            r_pad = r_p1 if r_p1 >= r_p2 else r_p2
             raices = list(RAICES_P2_11)
         else:
-            r = rho_phi_p2_inert(filas, p)
+            r_pad = rho_phi_p2_inert(filas, p)
             intentos += 1
             raices = None
-        if r == minmn:
-            return {"rango": r, "certificado": "padic_p2_phi", "primo": p,
-                    "raices": raices, "intentos": intentos}
+        if r_pad == minmn:
+            return {"rango": r_pad, "certificado": "padic_p2_phi",
+                    "primo": p, "raices": raices, "intentos": intentos}
     return {"rango": rango_phi_exacto(filas, m, n),
             "certificado": "exacto_phi", "primo": None,
             "raices": None, "intentos": intentos}

@@ -346,3 +346,49 @@ cambios.
   nuevo» ni reducción de latencia o energía fuera del banco medido. No
   se abren H3, H4 ni H5, ni P3/P4/P7/P8. La publicación v1.1.0 se
   documenta en `PUBLICACION_v1.1.0.md`.
+
+## 8. Versión v1.2.0 (2026-12-30)
+
+La versión `1.2.0` aplica la enmienda `PREREGISTRO_v1.2.0.md`, fijada
+en el commit `113c997` antes de implementar y de ejecutar la medición
+oficial. No modifica las secciones 1–7 ni reescribe el veredicto o las
+cifras de v1.0.0 ni de v1.1.0. v1.2.0 es terminal para el Límite 1
+(D3): no habrá v1.3.0 por el mismo tema.
+
+### 8.1 Cambios implementados (fijados antes de la medición oficial)
+
+- **Poda/parada temprana de la etapa modular en (c):** se conservan los
+  mismos primos `(11, 2, 3)` y el mismo refinamiento `k <= 2`. Si el
+  rango modular de un primo no certifica rango pleno pero supera
+  `min(m,n)//2`, se omite el refinamiento `k=2` y el resto de primos y
+  (c) pasa directamente al fallback exacto. Se aplica en
+  `metodo_worker.py` y `rango_exacto.py` (`ejecutar_c`,
+  `rango_exacto_entero`, `_rango_exacto_phi_con_n`). La implicación
+  exacta se conserva: un certificado modular solo se emite con
+  `r == min(m,n)`, es decir, con un menor no nulo en el cociente, por lo
+  que no puede haber falsos positivos. Consecuencia declarada: v1.2.0
+  puede caer al exacto en matrices de rango pleno donde v1.1.0
+  certificaría tras `k=2` o en un primo posterior; el rango exacto no
+  cambia.
+- **Costo del fallback exacto:** `rango_bareiss` elige el pivote de
+  menor valor absoluto en la columna activa (con barrido de respaldo en
+  la submatriz si no hay pivote en la columna), evita la división y la
+  aserción cuando `prev == 1` y solo permuta las filas desde `r`.
+  `rango_phi_exacto` indexa las columnas base y su reducción dispersa
+  con un heap por fila, promueve inline por `2` o `pi = phi - 3` cuando
+  todo el residual es divisible y realifica el residual a rango entero
+  por `rango_bareiss`. Devuelve el mismo rango exacto que v1.1.0.
+- **Arnés empírico:** `benchmark.py` emite el esquema
+  `h1h2-benchmark-v3`, añade la regla G6 caso por caso sobre
+  `F = {rig_16, rig_24, rig_600_base, rig_600_trunc, z12_half}`
+  (`t_c <= t_b`, sin margen ni cláusula de escape, empate permitido) y
+  amplía los diagnósticos obligatorios de F (`t_b_s`, `t_c_s`,
+  `b_sobre_c`, `ratio_traza_c_sobre_b`). El banco, el ground truth,
+  (a), (b) y G1–G5 no cambian.
+- **Validaciones §5:** `validar_v12.py` (semilla fija, LCG sin
+  `random`, fuera de la CLI y del certificado) contrasta el exacto
+  optimizado y la poda modular contra oráculos v1.1.0 incrustados en
+  matrices aleatorias y en el banco, comprueba la cobertura sintética
+  de `padic_p2`/`padic_p2_phi` y la ausencia de `float`, reloj, red y
+  aleatoriedad en los módulos exactos. `verificar.py` recalcula G1–G6
+  con `Fraction` y verifica los diagnósticos nuevos.

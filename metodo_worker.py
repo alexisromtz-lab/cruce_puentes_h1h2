@@ -142,6 +142,8 @@ def ejecutar_c(data):
                     rank = r1
                     estado = "CERT_MOD_P"
                     break
+                if r1 > minmn // 2:
+                    break
                 r2 = rho_mod_p2(M, p)
                 intentos += 1
                 if r2 == minmn:
@@ -172,31 +174,33 @@ def ejecutar_c(data):
             rho2_por_primo = {}
             for p in (11, 2, 3):
                 if p == 11:
-                    r = rango_phi_raiz(filas, 11, 4)
+                    r_mod = rango_phi_raiz(filas, 11, 4)
                     intentos += 1
                     r_otra = rango_phi_raiz(filas, 11, 8)
                     intentos += 1
-                    if r_otra > r:
-                        r = r_otra
+                    if r_otra > r_mod:
+                        r_mod = r_otra
                 else:
-                    r = rango_phi_modular(filas, p)
+                    r_mod = rango_phi_modular(filas, p)
                     intentos += 1
-                if r == minmn:
-                    rank = r
+                if r_mod == minmn:
+                    rank = r_mod
                     estado = "CERT_MOD_P"
+                    break
+                if r_mod > minmn // 2:
                     break
                 if p == 11:
                     r1 = rho_phi_p2_raiz(filas, 11, RAICES_P2_11[0])
                     intentos += 1
                     r2 = rho_phi_p2_raiz(filas, 11, RAICES_P2_11[1])
                     intentos += 1
-                    r = r1 if r1 >= r2 else r2
+                    r_pad = r1 if r1 >= r2 else r2
                 else:
-                    r = rho_phi_p2_inert(filas, p)
+                    r_pad = rho_phi_p2_inert(filas, p)
                     intentos += 1
-                rho2_por_primo[str(p)] = r
-                if r == minmn:
-                    rank = r
+                rho2_por_primo[str(p)] = r_pad
+                if r_pad == minmn:
+                    rank = r_pad
                     estado = "CERT_PADIC"
                     break
             if rank is None:

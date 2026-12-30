@@ -7,9 +7,10 @@ certificado de resultados/ground_truth.json, prepara una caché temporal
 externa (fuera de los artefactos), ejecuta 5 repeticiones por (caso, método)
 en subprocesos aislados con PYTHONDONTWRITEBYTECODE=1 python3 -B, agrega
 medianas, hace el barrido uniforme de tolerancia y aplica la regla Go/No-go
-G1-G5 (esquema h1h2-benchmark-v2, con G4 medida por tracemalloc en una
-segunda llamada no cronometrada). Escribe resultados/benchmark.json sin
-rutas locales ni timestamps.
+G1-G6 (esquema h1h2-benchmark-v3, con G4 medida por tracemalloc en una
+segunda llamada no cronometrada y G6 comparando t_c <= t_b caso por caso
+en los 5 fallbacks de rango deficiente). Escribe resultados/benchmark.json
+sin rutas locales ni timestamps.
 """
 
 import json
@@ -43,6 +44,13 @@ F_GRID = [
 ]
 
 MIB = 1048576.0
+F_DEFICIENTES = (
+    "rig_16",
+    "rig_24",
+    "rig_600_base",
+    "rig_600_trunc",
+    "z12_half",
+)
 
 
 def _cargar_json(ruta):
@@ -352,7 +360,24 @@ def _evaluar_go_no_go(banco, resultados, barrido):
     g3 = median_speedup_L >= 2.0
     g4 = median_ratio_mem_traza_L <= 1.25
     g5 = suma_t_c_L <= suma_t_b_L
-    veredicto = "Go" if (g1 and g2 and g3 and g4 and g5) else "No-go"
+
+    # G6 (v1.2.0): t_c <= t_b caso por caso en los 5 fallbacks de F.
+    g6_por_caso = {}
+    g6 = True
+    for cid in F_DEFICIENTES:
+        tb = resultados[cid]["metodos"]["b"]["tiempo_mediano_s"]
+        tc = resultados[cid]["metodos"]["c"]["tiempo_mediano_s"]
+        pasa_caso = bool(tc <= tb)
+        g6 = g6 and pasa_caso
+        g6_por_caso[cid] = {
+            "t_b": tb,
+            "t_c": tc,
+            "b_sobre_c": tb / tc if tc > 0 else float("inf"),
+            "pasa": pasa_caso,
+        }
+
+    veredicto = ("Go" if (g1 and g2 and g3 and g4 and g5 and g6)
+                 else "No-go")
     fallback_ids = [cid for cid in ids
                     if resultados[cid]["metodos"]["c"]["estado"]
                     == "FALLBACK_EXACTO"]
@@ -360,10 +385,18 @@ def _evaluar_go_no_go(banco, resultados, barrido):
     for cid in fallback_ids:
         tb = resultados[cid]["metodos"]["b"]["tiempo_mediano_s"]
         tc = resultados[cid]["metodos"]["c"]["tiempo_mediano_s"]
+        mb_t = resultados[cid]["metodos"]["b"][
+            "memoria_traza_pico_mediana_bytes"]
+        mc_t = resultados[cid]["metodos"]["c"][
+            "memoria_traza_pico_mediana_bytes"]
         fallback_diag[cid] = {
             "estado": resultados[cid]["metodos"]["c"]["estado"],
             "intentos": resultados[cid]["metodos"]["c"]["intentos"],
+            "t_b_s": tb,
+            "t_c_s": tc,
             "speedup_b_sobre_c": tb / tc if tc > 0 else float("inf"),
+            "b_sobre_c": tb / tc if tc > 0 else float("inf"),
+            "ratio_traza_c_sobre_b": mc_t / max(mb_t, 1),
         }
     rho2_phi_diag = {}
     for cid in ids:
@@ -405,13 +438,20 @@ def _evaluar_go_no_go(banco, resultados, barrido):
             "diagnostico_ru_maxrss": {
                 "mediana_ratio_mem_delta_c_sobre_b_en_L":
                     median_ratio_mem_rss_L,
-                "nota": "diagnostico heredado; no decide G4 en v1.1.0",
+                "nota": "diagnostico heredado; no decide G4 en v1.2.0",
             },
         },
         "G5": {
             "pasa": bool(g5),
             "suma_t_b_L_s": suma_t_b_L,
             "suma_t_c_L_s": suma_t_c_L,
+        },
+        "G6": {
+            "pasa": bool(g6),
+            "conjunto_F": list(F_DEFICIENTES),
+            "por_caso": g6_por_caso,
+            "nota": ("t_c <= t_b caso por caso en F (5/5); sin margen "
+                     "ni clausula de escape, empate permitido"),
         },
         "veredicto": veredicto,
         "agregados": {
@@ -460,7 +500,7 @@ def main():
         "maquina": platform.machine(),
     }
     salida = {
-        "esquema": "h1h2-benchmark-v2",
+        "esquema": "h1h2-benchmark-v3",
         "capa": "empirica (no certificado); registro exacto en certificado_exacto.txt",
         "nota_licencia": "GPL-3.0-or-later; ver LICENSE y NOTICE.md",
         "entorno": entorno,
@@ -478,10 +518,15 @@ def main():
 
     print("benchmark H1+H2 completado: %d casos, %d repeticiones"
           % (len(banco), REPS))
-    print("G1=%s G2=%s G3=%s G4=%s G5=%s veredicto=%s"
+    print("G1=%s G2=%s G3=%s G4=%s G5=%s G6=%s veredicto=%s"
           % (go_no_go["G1"]["pasa"], go_no_go["G2"]["pasa"],
              go_no_go["G3"]["pasa"], go_no_go["G4"]["pasa"],
-             go_no_go["G5"]["pasa"], go_no_go["veredicto"]))
+             go_no_go["G5"]["pasa"], go_no_go["G6"]["pasa"],
+             go_no_go["veredicto"]))
+    for cid in F_DEFICIENTES:
+        d = go_no_go["G6"]["por_caso"][cid]
+        print("G6 %s: t_b=%.6f t_c=%.6f b/c=%.4f pasa=%s"
+              % (cid, d["t_b"], d["t_c"], d["b_sobre_c"], d["pasa"]))
     print("mediana speedup L=%.4f ratio_mem_traza_L=%.4f ratio_mem_rss_L=%.4f"
           % (go_no_go["G3"]["mediana_speedup_b_sobre_c_en_L"],
              go_no_go["G4"]["mediana_ratio_mem_traza_c_sobre_b_en_L"],

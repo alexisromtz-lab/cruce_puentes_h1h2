@@ -10,9 +10,10 @@ aleatoriedad. Verifica:
 3. Casos sinteticos de los tipos de certificado (incluidos CERT_PADIC y
    padic_p2_phi) y rechazo de entradas invalidas (floats, booleanos,
    matrices no rectangulares).
-4. La consistencia interna de resultados/benchmark.json (esquema v2) y la
-   regla Go/No-go G1-G5 recalculada con aritmetica exacta (mediana y sumas
-   con Fraction; G4 sobre memoria_traza_pico_mediana_bytes).
+4. La consistencia interna de resultados/benchmark.json (esquema v3) y la
+   regla Go/No-go G1-G6 recalculada con aritmetica exacta (mediana y sumas
+   con Fraction; G4 sobre memoria_traza_pico_mediana_bytes; G6 con
+   Fraction sobre los tiempos medianos publicados de F, empate permitido).
 5. Ausencia de rutas locales y de marcas temporales variables en artefactos.
 6. El manifiesto SHA256SUMS.txt contra todos los archivos del repositorio.
 
@@ -41,6 +42,9 @@ REJILLA_F = ("1e-6", "1e-4", "1e-2", "1", "1e2", "1e4", "1e6")
 FALLBACK_ESPERADOS = {
     "rig_16", "rig_24", "rig_600_base", "rig_600_trunc", "z12_half",
 }
+F_DEFICIENTES = (
+    "rig_16", "rig_24", "rig_600_base", "rig_600_trunc", "z12_half",
+)
 CANDIDATOS_G2_ESPERADOS = {
     "z12_k4", "z12_k6", "z12_k8", "z12_k10", "z12_k12",
 }
@@ -209,10 +213,12 @@ def _verificar_artefactos(gt):
     assert len(gt) == 29
 
     for rel in ("README.md", "NOTICE.md", "PREREGISTRO_H1_H2.md",
-                "PREREGISTRO_v1.1.0.md", "RESULTADO_H1_H2.md",
+                "PREREGISTRO_v1.1.0.md", "PREREGISTRO_v1.2.0.md",
+                "RESULTADO_H1_H2.md",
                 "H0_ESQUELETO.md", "H0_REGISTRO.md",
                 ".zenodo.json", "CITATION.cff", "PUBLICACION_v1.0.0.md",
-                "PUBLICACION_v1.1.0.md",
+                "PUBLICACION_v1.1.0.md", "PUBLICACION_v1.2.0.md",
+                "validar_v12.py",
                 "resultados/benchmark.json",
                 "resultados/certificado_exacto.txt",
                 "resultados/ground_truth.json"):
@@ -256,7 +262,7 @@ def _verificar_h0(lineas):
 
 def _verificar_benchmark(banco, gt, lineas):
     bm = _cargar_json("resultados/benchmark.json", exacto=True)
-    assert bm["esquema"] == "h1h2-benchmark-v2"
+    assert bm["esquema"] == "h1h2-benchmark-v3"
     assert bm["repeticiones"] == 5
     ids = [c["id"] for c in banco]
     assert bm["orden_casos"] == ids
@@ -320,7 +326,7 @@ def _verificar_benchmark(banco, gt, lineas):
     assert bar["resumen"]["ningun_f_recuperador_global"] is True
     assert len(bar["por_caso_descriptivo"]) == 29
 
-    # G3, G4, G5 recalculados con Fraction sobre los datos publicados.
+    # G3, G4, G5, G6 recalculados con Fraction sobre los datos publicados.
     speedups = []
     ratios = []
     ratios_rss = []
@@ -353,12 +359,34 @@ def _verificar_benchmark(banco, gt, lineas):
     assert sum_c <= sum_b
 
     g = bm["go_no_go"]
-    assert g["veredicto"] == "Go"
     for clave in ("G1", "G2", "G3", "G4", "G5"):
         assert g[clave]["pasa"] is True, clave
     assert g["G1"]["n_errores_c"] == 0
     assert g["G2"]["candidatos_a_falla_o_duda_y_c_ok"] == cand
     assert g["G2"]["f_recuperadores_globales"] == []
+
+    # G6 (v1.2.0): t_c <= t_b caso por caso en F, recalculado con Fraction.
+    g6 = g["G6"]
+    assert g6["conjunto_F"] == list(F_DEFICIENTES)
+    assert set(g6["por_caso"]) == set(F_DEFICIENTES)
+    g6_ok = True
+    for cid in F_DEFICIENTES:
+        t_b = casos[cid]["metodos"]["b"]["tiempo_mediano_s"]
+        t_c = casos[cid]["metodos"]["c"]["tiempo_mediano_s"]
+        assert t_b > 0 and t_c > 0, cid
+        d = g6["por_caso"][cid]
+        assert isinstance(d["t_b"], (int, Fraction)), cid
+        assert isinstance(d["t_c"], (int, Fraction)), cid
+        tol_g6 = Fraction(1, 10 ** 9)
+        assert abs(d["t_b"] - t_b) <= tol_g6, cid
+        assert abs(d["t_c"] - t_c) <= tol_g6, cid
+        assert d["pasa"] is (t_c <= t_b), cid
+        assert abs(Fraction(d["b_sobre_c"]) - t_b / t_c) <= tol_g6, cid
+        g6_ok = g6_ok and (t_c <= t_b)
+    assert g6["pasa"] is g6_ok
+    veredicto_esperado = "Go" if g6_ok else "No-go"
+    assert g["veredicto"] == veredicto_esperado, (g["veredicto"],
+                                                  veredicto_esperado)
     # Los agregados publicados se derivaron en la capa empirica con float;
     # se contrastan con el recalculo exacto con tolerancia racional 1e-9.
     tol = Fraction(1, 10 ** 9)
@@ -384,20 +412,31 @@ def _verificar_benchmark(banco, gt, lineas):
         assert fb[cid]["intentos"] == mc["intentos"], cid
         t_b = casos[cid]["metodos"]["b"]["tiempo_mediano_s"]
         t_c = mc["tiempo_mediano_s"]
-        assert abs(Fraction(fb[cid]["speedup_b_sobre_c"])
-                   - t_b / t_c) <= tol, cid
+        assert abs(Fraction(fb[cid]["t_b_s"]) - t_b) <= tol, cid
+        assert abs(Fraction(fb[cid]["t_c_s"]) - t_c) <= tol, cid
+        for clave in ("speedup_b_sobre_c", "b_sobre_c"):
+            assert abs(Fraction(fb[cid][clave]) - t_b / t_c) <= tol, cid
+        mb_t = casos[cid]["metodos"]["b"][
+            "memoria_traza_pico_mediana_bytes"]
+        mc_t = mc["memoria_traza_pico_mediana_bytes"]
+        den = mb_t if mb_t > 1 else 1
+        ratio_traza = Fraction(mc_t, den)
+        assert abs(Fraction(fb[cid]["ratio_traza_c_sobre_b"])
+                   - ratio_traza) <= tol, cid
     rho2_diag = diag["rho2_phi_por_primo"]
     phi_ids = [cid for cid in ids if casos[cid]["tipo"] == "phi"]
     assert set(rho2_diag) == set(phi_ids)
     for cid in phi_ids:
         rho2_caso = casos[cid]["metodos"]["c"]["rho2_phi_por_primo"]
         assert rho2_diag[cid] == rho2_caso, cid
-        assert set(rho2_caso) == {"11", "2", "3"}, cid
+        assert isinstance(rho2_caso, dict), cid
+        assert set(rho2_caso) <= {"11", "2", "3"}, cid
         assert all(isinstance(v, int) and v >= 0
                    for v in rho2_caso.values()), cid
-    lineas.append("benchmark: G1..G5 OK; veredicto=Go; L=%d" % len(ids_L))
+    lineas.append("benchmark: G1..G5 OK; G6=%s; veredicto=%s; L=%d"
+                  % (g["G6"]["pasa"], g["veredicto"], len(ids_L)))
     lineas.append("G3 mediana exacta speedup>=2 OK; G4 mediana ratio traza<=5/4 OK; "
-                  "G5 suma t_c<=t_b OK")
+                  "G5 suma t_c<=t_b OK; G6 t_c<=t_b en F recalculado exacto")
 
 
 def _verificar_limpieza(lineas):
