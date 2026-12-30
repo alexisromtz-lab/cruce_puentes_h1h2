@@ -206,3 +206,143 @@ H0 no abre H3, H4 ni H5, ni P3/P4/P7/P8, y en sí mismo no asigna DOI ni
 publica. La publicación posterior del paquete H1+H2 (commit de cierre,
 tag `v1.0.0`, depósito Zenodo y difusión) se documenta en
 `PUBLICACION_v1.0.0.md` y no modifica el veredicto ni las cifras.
+
+## 7. Versión v1.1.0 (2026-12-30)
+
+La versión `1.1.0` aplica la enmienda `PREREGISTRO_v1.1.0.md`, fijada
+antes de su medición oficial, sobre el mismo banco de 29 casos (22 en L),
+los mismos métodos (a) y (b) y las mismas reglas G1–G5. No reescribe el
+veredicto ni las cifras de v1.0.0 de las secciones 1–6; los añade como
+versión nueva del mismo concepto Zenodo (`10.5281/zenodo.25800243`), con
+DOI propio `10.5281/zenodo.25803608` y tag `v1.1.0`.
+
+### 7.1 Cambios implementados
+
+- **Fallback entero de (c):** `rango_bareiss`, rango exacto por
+  eliminación fracción-libre de Bareiss con pivoteo completo, en lugar de
+  `snf_diag`. El método (b) sigue siendo `snf_diag` sin cambios.
+- **Refinamiento `Z/p²` entero:** `rho_mod_p2` (pivotes unidad, residual
+  dividido por `p`, rango mod `p`) en lugar de `rho_mod_pk(..., p, 2)`.
+- **Refinamiento `k=2` en `Z[φ]`:** para `p=11`, raíces levantadas
+  `φ → 37` y `φ → 85` módulo `121`; para `p=2,3`, `rho_phi_p2_inert`
+  sobre `O/(p²)` con residual divisible por `p` y rango sobre `F_{p²}`.
+- **Fallback en `Z[φ]`:** `rango_phi_exacto` (pivotes unidad, promoción
+  iterativa por `2` o `π = φ - 3`, realificación y Bareiss entero) en
+  lugar de `snf_global_auto`/`dense_snf`. El método (b) sigue siendo
+  `snf_global_auto` sin cambios.
+- **Certificados y estados:** certificados `trivial`, `mod_p`,
+  `padic_p2`, `mod_p_phi`, `padic_p2_phi`, `exacto`, `exacto_phi`;
+  estados de (c) `CERT_MOD_P`, `CERT_PADIC`, `FALLBACK_EXACTO`.
+  `intentos` cuenta cada filtro modular ejecutado (en `Z[φ]`, `p=11`
+  cuenta cada raíz).
+- **Medida de memoria:** segunda llamada no cronometrada con
+  `tracemalloc` en cada trabajador de (b) y (c); se reporta la mediana
+  de las 5 mediciones del pico incremental en bytes. Los campos de
+  `ru_maxrss` se conservan como diagnóstico. Esquema
+  `resultados/benchmark.json`: `h1h2-benchmark-v2`.
+
+### 7.2 Registro exacto y validaciones
+
+- `certificado_exacto.py` produce el mismo ground truth que v1.0.0
+  (cifras y cadenas certificadas sin cambios). Doble corrida:
+  `RC 0`, `stderr` de 0 bytes, salidas idénticas (`CMP=0`).
+- `validar_v11.py` (semilla fija, LCG sin `random`, fuera de la CLI y
+  del certificado) pasa en RC 0 y reporta
+  `validar_v11: bareiss=197+27 rho_p2=432+81 rho_phi_p2=90+2 phi_exacto=130+2 OK`
+  (pares `aleatorias+banco`), con `TODO OK: validar_v11.py`.
+- `verificar.py` ejecuta esas validaciones, comprueba el esquema v2,
+  recalcula G1–G5 con `Fraction` y verifica los diagnósticos.
+
+### 7.3 Registro empírico v1.1.0
+
+- Entorno medido: CPython 3.9.6, numpy 2.0.2, Darwin 25.5.0, arm64.
+- 5 repeticiones aisladas por (caso, método), orden fijo `a, b, c`,
+  mediana. Capa empírica (no certificado).
+
+| caso | tipo | L | gt | (a) rango | (a) err/duda | (b) rango | (c) rango | (c) estado | intentos | t_a (s) | t_b (s) | t_c (s) | b/c | traza_b (B) | traza_c (B) |
+|---|---|:--:|--:|--:|---|---:|--:|---|---:|---:|---:|---:|---:|---:|---:|
+| `lap_5_L0_red` | int | no | 4 | 4 | no/no | 4 | 4 | CERT_MOD_P | 1 | 0.000069 | 0.000035 | 0.000018 | 1.89 | 344 | 656 |
+| `lap_5_L1` | int | no | 10 | 10 | no/no | 10 | 10 | CERT_MOD_P | 1 | 0.000065 | 0.000044 | 0.000034 | 1.32 | 1200 | 1904 |
+| `lap_5_L2` | int | no | 10 | 10 | no/no | 10 | 10 | CERT_MOD_P | 1 | 0.000065 | 0.000048 | 0.000034 | 1.43 | 1200 | 1904 |
+| `lap_5_L3_red` | int | no | 4 | 4 | no/no | 4 | 4 | CERT_MOD_P | 1 | 0.000066 | 0.000033 | 0.000018 | 1.80 | 420 | 656 |
+| `lap_16_L0_red` | int | no | 7 | 7 | no/no | 7 | 7 | CERT_MOD_P | 1 | 0.000072 | 0.000177 | 0.000036 | 4.89 | 1248 | 1008 |
+| `lap_16_L1` | int | sí | 24 | 24 | no/no | 24 | 24 | CERT_MOD_P | 1 | 0.000095 | 0.001277 | 0.000134 | 9.53 | 5884 | 5544 |
+| `lap_16_L2` | int | sí | 32 | 32 | no/no | 32 | 32 | CERT_MOD_P | 1 | 0.000110 | 0.003912 | 0.000268 | 14.58 | 11248 | 9320 |
+| `lap_16_L3_red` | int | sí | 15 | 15 | no/no | 15 | 15 | CERT_MOD_P | 1 | 0.000088 | 0.000778 | 0.000107 | 7.25 | 3680 | 2544 |
+| `lap_8_L0_red` | int | sí | 15 | 15 | no/no | 15 | 15 | CERT_MOD_P | 1 | 0.000104 | 0.000778 | 0.000115 | 6.77 | 3680 | 2544 |
+| `lap_8_L1` | int | sí | 32 | 32 | no/no | 32 | 32 | CERT_MOD_P | 1 | 0.000100 | 0.003901 | 0.000293 | 13.30 | 11248 | 9320 |
+| `lap_8_L2` | int | sí | 24 | 24 | no/no | 24 | 24 | CERT_MOD_P | 1 | 0.000095 | 0.001277 | 0.000136 | 9.39 | 5884 | 5544 |
+| `lap_8_L3_red` | int | no | 7 | 7 | no/no | 7 | 7 | CERT_MOD_P | 1 | 0.000073 | 0.000186 | 0.000036 | 5.14 | 1248 | 1008 |
+| `lap_24_L0_red` | int | sí | 23 | 23 | no/no | 23 | 23 | CERT_MOD_P | 1 | 0.000093 | 0.006021 | 0.000360 | 16.71 | 10912 | 5160 |
+| `lap_24_L1` | int | sí | 96 | 96 | no/no | 96 | 96 | CERT_MOD_P | 1 | 0.000462 | 1.458543 | 0.016948 | 86.06 | 184348 | 86152 |
+| `lap_24_L2` | int | sí | 96 | 96 | no/no | 96 | 96 | CERT_MOD_P | 1 | 0.000614 | 1.169806 | 0.011322 | 103.33 | 129192 | 86152 |
+| `lap_24_L3_red` | int | sí | 23 | 23 | no/no | 23 | 23 | CERT_MOD_P | 1 | 0.000100 | 0.007624 | 0.000347 | 21.97 | 10128 | 5160 |
+| `lap_600_L0_red` | int | sí | 119 | 119 | no/no | 119 | 119 | CERT_MOD_P | 1 | 0.000753 | 4.682192 | 0.023167 | 202.11 | 264148 | 126672 |
+| `rig_5` | int | no | 10 | 10 | no/no | 10 | 10 | CERT_MOD_P | 1 | 0.000092 | 0.000117 | 0.000051 | 2.30 | 2000 | 2792 |
+| `rig_16` | int | sí | 22 | 22 | no/no | 22 | 22 | FALLBACK_EXACTO | 6 | 0.000104 | 0.001086 | 0.002532 | 0.43 | 6728 | 8756 |
+| `rig_8` | int | sí | 32 | 32 | no/no | 32 | 32 | CERT_MOD_P | 1 | 0.000102 | 0.001536 | 0.000236 | 6.51 | 17040 | 17512 |
+| `rig_24` | int | sí | 86 | 86 | no/no | 86 | 86 | FALLBACK_EXACTO | 6 | 0.000410 | 0.058930 | 0.070969 | 0.83 | 91212 | 188120 |
+| `rig_600_base` | phi | sí | 470 | 470 | no/no | 470 | 470 | FALLBACK_EXACTO | 8 | 0.031432 | 1.403968 | 1.405480 | 1.00 | 2027856 | 7257562 |
+| `rig_600_trunc` | phi | sí | 508 | 508 | no/no | 508 | 508 | FALLBACK_EXACTO | 8 | 0.039963 | 1.817559 | 1.558080 | 1.17 | 2457788 | 7169722 |
+| `z12_half` | int | sí | 11 | 11 | no/no | 11 | 11 | FALLBACK_EXACTO | 6 | 0.000094 | 0.000457 | 0.000603 | 0.76 | 3452 | 5432 |
+| `z12_k4` | int | sí | 12 | 11 | sí/sí | 12 | 12 | CERT_MOD_P | 1 | 0.000085 | 0.000670 | 0.000126 | 5.33 | 6312 | 2228 |
+| `z12_k6` | int | sí | 12 | 11 | sí/no | 12 | 12 | CERT_MOD_P | 1 | 0.000096 | 0.000621 | 0.000106 | 5.86 | 6896 | 2236 |
+| `z12_k8` | int | sí | 12 | 11 | sí/no | 12 | 12 | CERT_MOD_P | 1 | 0.000081 | 0.000570 | 0.000105 | 5.42 | 7480 | 2244 |
+| `z12_k10` | int | sí | 12 | 11 | sí/no | 12 | 12 | CERT_MOD_P | 1 | 0.000083 | 0.000577 | 0.000105 | 5.48 | 8064 | 2252 |
+| `z12_k12` | int | sí | 12 | 11 | sí/no | 12 | 12 | CERT_MOD_P | 1 | 0.000081 | 0.000599 | 0.000115 | 5.23 | 8648 | 2260 |
+
+### 7.4 Regla G1–G5 y veredicto v1.1.0
+
+| regla | condición (mismos umbrales que v1.0.0) | medido v1.1.0 | pasa |
+|---|---|---|---|
+| G1 | 0 errores de (c) en los 29 casos | 0 errores; 24 `CERT_MOD_P` + 5 `FALLBACK_EXACTO` | sí |
+| G2 | (a) falla o duda y (c) acierta; ningún `f` uniforme recupera todo | `z12_k4..z12_k12`; 0 `f` global | sí |
+| G3 | mediana en L de `t_b/t_c >= 2.0` | 6.6403 | sí |
+| G4 | mediana en L de `traza_c/max(traza_b,1) <= 1.25` | 0.6913 | sí |
+| G5 | suma de medianas en L `t_c <= t_b` | 3.091654496 s <= 10.622680001 s | sí |
+
+**Veredicto v1.1.0: Go para H2**, solo para este banco, este entorno y
+estos métodos. El veredicto y las cifras de v1.0.0 se conservan sin
+cambios.
+
+### 7.5 Diagnósticos obligatorios y límites (v1.1.0)
+
+- **(a)** sigue con 5 errores (`z12_k4..z12_k12`) y 1 duda (`z12_k4`);
+  ningún `f` uniforme de la rejilla recupera los 29 casos.
+- **(c)** no tiene errores; en el banco no hay ningún `CERT_PADIC` (los
+  29 casos se certifican con `CERT_MOD_P` o caen a `FALLBACK_EXACTO`);
+  `CERT_PADIC` y `padic_p2_phi` se cubren con casos sintéticos en
+  `verificar.py`.
+- **Fallbacks (límite 1 atacado parcialmente):** el fallback ahora es
+  más rápido que en v1.0.0, pero sigue siendo más lento que (b) en 4 de
+  los 5 casos fallback:
+
+  | caso | estado | intentos | b/c | ratio traza c/b | rho_2 `Z[φ]` (11/2/3) |
+  |---|---|---:|---:|---:|---|
+  | `rig_16` | FALLBACK_EXACTO | 6 | 0.4287 | 1.3014 | — |
+  | `rig_24` | FALLBACK_EXACTO | 6 | 0.8304 | 2.0624 | — |
+  | `rig_600_base` | FALLBACK_EXACTO | 8 | 0.9989 | 3.5789 | 470 / 466 / 470 |
+  | `rig_600_trunc` | FALLBACK_EXACTO | 8 | 1.1665 | 2.9171 | 508 / 501 / 508 |
+  | `z12_half` | FALLBACK_EXACTO | 6 | 0.7578 | 1.5736 | — |
+
+  El rango de speedups de fallback pasa de 0.25–0.78 (v1.0.0) a
+  0.43–1.17 (solo `rig_600_trunc` es más rápido que (b)). La ventaja
+  temporal agregada de (c) sigue viniendo de los casos que certifican
+  temprano.
+- **Memoria (G4):** con la medición por `tracemalloc`, la mediana en L
+  del ratio es 0.6913 (<= 1.25) y G4 pasa; no es ahorro uniforme: los 5
+  fallbacks tienen ratio de traza > 1 (1.30–3.58). El ratio heredado de
+  `ru_maxrss` sigue en 0.0 como diagnóstico por resolución de MiB y no
+  decide G4. La traza mide memoria Python incremental, no la RSS total
+  del proceso.
+- **`Z[φ]` (límite 2):** el refinamiento `k=2` ya está implementado y
+  validado, pero los dos casos `Z[φ]` del banco son deficientes en rango
+  (`470 < 480` y `508 < 524`), así que ningún filtro modular puede
+  certificar rango pleno en ellos; siguen cayendo al fallback exacto.
+  Los valores `rho_2` por primo se reportan como diagnóstico.
+- **H0 y alcance:** sin cambios respecto a v1.0.0 (escenario B parcial
+  en componentes; negativos acotados a fuentes consultadas hasta el
+  2026-12-30). No se reclama novedad mundial, prioridad, «algoritmo
+  nuevo» ni reducción de latencia o energía fuera del banco medido. No
+  se abren H3, H4 ni H5, ni P3/P4/P7/P8. La publicación v1.1.0 se
+  documenta en `PUBLICACION_v1.1.0.md`.

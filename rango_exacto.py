@@ -4,22 +4,27 @@
 Aritmetica exacta unicamente (int, sin float, sin reloj, sin red, sin
 aleatoriedad). Implementa el metodo (c) del preregistro H1+H2:
 
-- Matrices enteras densas:
-   1. rango sobre F_p para p en (11, 2, 3);
-   2. si no es rango pleno, rango sobre Z/p^2 para el mismo p;
-   3. si ningun filtro certifica rango pleno, SNF exacta (snf_diag).
+- Matrices enteras densas (orden fijo de primos 11, 2, 3):
+   1. rango sobre F_p;
+   2. si no es rango pleno, refinamiento rho_mod_p2 sobre Z/p^2;
+   3. si ningun filtro certifica rango pleno, rango exacto por Bareiss
+      fraccion-libre con pivoteo completo (rango_bareiss).
 - Matrices en Z[phi] (filas dispersas, phi^2 = phi + 1):
    1. rango modular en F_11[phi]/(phi^2-phi-1) por las dos raices
-      (phi -> 4 y phi -> 8), tomando el maximo;
-   2. rango sobre F_p[phi]/(phi^2-phi-1) para p en (2, 3) (cuerpo F_{p^2});
-   3. si ningun filtro certifica rango pleno, SNF exacta (snf_global_auto;
-      si aparecen primos de torsion distintos de 2 y pi = phi - 3, SNF
-      euclidea densa exacta sobre todo Z[phi]).
+      (phi -> 4 y phi -> 8), tomando el maximo; para p en (2, 3),
+      rango sobre F_{p^2} = F_p[phi]/(phi^2-phi-1);
+   2. si no es rango pleno, refinamiento p-adico k=2: para p=11 las
+      raices levantadas phi -> 37 y phi -> 85 modulo 121; para p=2,3
+      rho_phi_p2_inert sobre O/(p^2);
+   3. si ningun filtro certifica rango pleno, rango exacto en Z[phi] por
+      rango_phi_exacto (pivotes unidad, promocion por 2/pi, realificacion
+      y Bareiss).
 
-Un certificado modular se emite solo cuando el rango modular baja hasta el
-minimo de las dimensiones; en ese caso el rango exacto es pleno y queda
-certificado. En cualquier otro caso se calcula la SNF exacta completa.
-La salida es JSON determinista; no contiene rutas ni marcas temporales.
+Un certificado modular se emite solo cuando el rango modular alcanza el
+minimo de las dimensiones; en ese caso un menor no nulo modulo p^k
+certifica rango pleno exacto. En cualquier otro caso se calcula el rango
+exacto con el fallback correspondiente. La salida es JSON determinista;
+no contiene rutas ni marcas temporales.
 
 Uso:
     python3 -B rango_exacto.py --entrada matriz.json
@@ -30,14 +35,16 @@ import argparse
 import json
 import sys
 
+from exacto.fallback_exacto import rango_bareiss, rango_phi_exacto
 from exacto.modular import (
+    RAICES_P2_11,
     rango_mod_p,
     rango_phi_modular,
     rango_phi_raiz,
+    rho_mod_p2,
+    rho_phi_p2_inert,
+    rho_phi_p2_raiz,
 )
-from exacto.perfil_familias_invariantes import rho_mod_pk
-from exacto.perfil_raices_realizabilidad import snf_diag
-from exacto.perfil_truncacion_4d_snf_global import dense_snf, snf_global_auto
 
 PRIMOS_ENTEROS = (11, 2, 3)
 PRIMOS_PHI = (11, 2, 3)
@@ -121,13 +128,13 @@ def rango_exacto_entero(M):
         if r1 == minmn:
             return {"rango": r1, "certificado": "mod_p", "primo": p,
                     "raices": None, "intentos": intentos}
-        r2 = rho_mod_pk(M, p, 2)
+        r2 = rho_mod_p2(M, p)
         intentos += 1
         if r2 == minmn:
             return {"rango": r2, "certificado": "padic_p2", "primo": p,
                     "raices": None, "intentos": intentos}
-    diag = snf_diag(M)
-    return {"rango": len(diag), "certificado": "snf", "primo": None,
+    rank = rango_bareiss(M)
+    return {"rango": rank, "certificado": "exacto", "primo": None,
             "raices": None, "intentos": intentos}
 
 
@@ -143,23 +150,6 @@ def rango_exacto_phi(filas):
             if c + 1 > n:
                 n = c + 1
     return _rango_exacto_phi_con_n(filas, m, n)
-
-
-def _rango_snf_phi(filas, m, n):
-    """Rango exacto en Z[phi] de filas dispersas.
-
-    Se intenta primero la SNF global optimizada del par 600/120 (rapida
-    cuando los factores de torsion solo usan 2 y pi = phi - 3). Si el
-    anillo tiene otros primos, se usa la SNF euclidea densa, valida para
-    todo Z[phi], para devolver el rango exacto.
-    """
-    try:
-        comp, _etapas = snf_global_auto(filas)
-        return len(comp)
-    except AssertionError:
-        matriz = [[filas[i].get(c, (0, 0)) for c in range(n)]
-                  for i in range(m)]
-        return len(dense_snf(matriz))
 
 
 def _rango_exacto_phi_con_n(filas, m, n):
@@ -183,8 +173,22 @@ def _rango_exacto_phi_con_n(filas, m, n):
         if r == minmn:
             return {"rango": r, "certificado": "mod_p_phi", "primo": p,
                     "raices": raices, "intentos": intentos}
-    return {"rango": _rango_snf_phi(filas, m, n),
-            "certificado": "snf_phi", "primo": None,
+        if p == 11:
+            r1 = rho_phi_p2_raiz(filas, 11, RAICES_P2_11[0])
+            intentos += 1
+            r2 = rho_phi_p2_raiz(filas, 11, RAICES_P2_11[1])
+            intentos += 1
+            r = r1 if r1 >= r2 else r2
+            raices = list(RAICES_P2_11)
+        else:
+            r = rho_phi_p2_inert(filas, p)
+            intentos += 1
+            raices = None
+        if r == minmn:
+            return {"rango": r, "certificado": "padic_p2_phi", "primo": p,
+                    "raices": raices, "intentos": intentos}
+    return {"rango": rango_phi_exacto(filas, m, n),
+            "certificado": "exacto_phi", "primo": None,
             "raices": None, "intentos": intentos}
 
 

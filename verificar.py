@@ -6,11 +6,13 @@ aleatoriedad. Verifica:
 
 1. El certificado exacto (resultados/certificado_exacto.txt y ground_truth).
 2. Que el metodo (c) de rango_exacto.py reproduce los 29 rangos certificados
-   y los estados esperados (24 modulares, 5 fallback SNF).
-3. Casos sinteticos de los tres tipos de certificado y rechazo de entradas
-   invalidas (floats, booleanos, matrices no rectangulares).
-4. La consistencia interna de resultados/benchmark.json y la regla Go/No-go
-   G1-G5 recalculada con aritmetica exacta (mediana y sumas con Fraction).
+   y los estados esperados (24 modulares, 5 fallback exacto).
+3. Casos sinteticos de los tipos de certificado (incluidos CERT_PADIC y
+   padic_p2_phi) y rechazo de entradas invalidas (floats, booleanos,
+   matrices no rectangulares).
+4. La consistencia interna de resultados/benchmark.json (esquema v2) y la
+   regla Go/No-go G1-G5 recalculada con aritmetica exacta (mediana y sumas
+   con Fraction; G4 sobre memoria_traza_pico_mediana_bytes).
 5. Ausencia de rutas locales y de marcas temporales variables en artefactos.
 6. El manifiesto SHA256SUMS.txt contra todos los archivos del repositorio.
 
@@ -25,6 +27,14 @@ from fractions import Fraction
 
 from exacto.bancos import construir_banco
 from rango_exacto import cargar_json_estricto, certificar_entrada
+from validar_v11 import (
+    SEMILLA,
+    Azar,
+    validar_bareiss,
+    validar_phi_exacto,
+    validar_rho_mod_p2,
+    validar_rho_phi_p2,
+)
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 REJILLA_F = ("1e-6", "1e-4", "1e-2", "1", "1e2", "1e4", "1e6")
@@ -98,9 +108,12 @@ def _verificar_metodo_c(banco, gt, lineas):
         assert res["rango_pleno"] == (res["rango"] == min(res["m"], res["n"]))
         cert = res["certificado"]
         estados[cert] = estados.get(cert, 0) + 1
-        es_fallback = cert in ("snf", "snf_phi")
+        es_fallback = cert in ("exacto", "exacto_phi")
         assert es_fallback == (cid in FALLBACK_ESPERADOS), (cid, cert)
-    assert estados == {"mod_p": 24, "snf": 3, "snf_phi": 2}, estados
+        if cid in FALLBACK_ESPERADOS:
+            esperado = "exacto_phi" if caso["tipo"] == "phi" else "exacto"
+            assert cert == esperado, (cid, cert, esperado)
+    assert estados == {"mod_p": 24, "exacto": 3, "exacto_phi": 2}, estados
     lineas.append("metodo_c: 29/29 rangos exactos; estados=%s" % (
         ", ".join("%s=%d" % (k, estados[k]) for k in sorted(estados))))
 
@@ -117,14 +130,14 @@ def _verificar_sinteticos(lineas):
     assert r["rango"] == 2 and r["certificado"] == "padic_p2"
     assert r["primo"] == 11 and r["intentos"] == 2
 
-    # Rango deficiente: fallback SNF exacta (6 intentos).
+    # Rango deficiente: fallback exacto por Bareiss (6 intentos).
     r = certificar_entrada(cargar_json_estricto("[[1,2],[2,4]]"))
-    assert r["rango"] == 1 and r["certificado"] == "snf"
+    assert r["rango"] == 1 and r["certificado"] == "exacto"
     assert r["intentos"] == 6 and not r["rango_pleno"]
 
     # Matriz nula y matriz sin columnas.
     r = certificar_entrada(cargar_json_estricto("[[0,0],[0,0]]"))
-    assert r["rango"] == 0 and r["certificado"] == "snf"
+    assert r["rango"] == 0 and r["certificado"] == "exacto"
     r = certificar_entrada(cargar_json_estricto("[[],[]]"))
     assert r["rango"] == 0 and r["certificado"] == "trivial"
 
@@ -136,19 +149,36 @@ def _verificar_sinteticos(lineas):
     assert r["primo"] == 11 and r["raices"] == [4, 8]
     assert r["intentos"] == 2 and r["rango_pleno"]
 
-    # Z[phi]: filas iguales -> fallback SNF en Z[phi].
+    # Z[phi]: filas iguales -> fallback exacto en Z[phi] (k=1 y k=2).
     phi_sing = ('{"tipo":"phi","n":2,'
                 '"filas":[[[0,1,0]],[[0,1,0]]]}')
     r = certificar_entrada(cargar_json_estricto(phi_sing))
-    assert r["rango"] == 1 and r["certificado"] == "snf_phi"
-    assert r["intentos"] == 4 and not r["rango_pleno"]
+    assert r["rango"] == 1 and r["certificado"] == "exacto_phi"
+    assert r["intentos"] == 8 and not r["rango_pleno"]
 
-    # Z[phi] con un primo ajeno a 2 y pi: la SNF euclidea densa da rango 1.
+    # Z[phi] con un primo ajeno a 2 y pi: rango exacto 1.
     phi_primo_3 = ('{"tipo":"phi","n":2,'
                    '"filas":[[[0,3,0]],[]]}')
     r = certificar_entrada(cargar_json_estricto(phi_primo_3))
-    assert r["rango"] == 1 and r["certificado"] == "snf_phi"
-    assert r["intentos"] == 4 and not r["rango_pleno"]
+    assert r["rango"] == 1 and r["certificado"] == "exacto_phi"
+    assert r["intentos"] == 8 and not r["rango_pleno"]
+
+    # Z[phi]: rango pleno certificado por refinamiento p=11 k=2
+    # (raices levantadas 37 y 85 modulo 121; fases mod 11 y k=1 previas).
+    phi_p2_11 = ('{"tipo":"phi","n":2,'
+                 '"filas":[[[0,11,0]],[[1,1,0]]]}')
+    r = certificar_entrada(cargar_json_estricto(phi_p2_11))
+    assert r["rango"] == 2 and r["certificado"] == "padic_p2_phi"
+    assert r["primo"] == 11 and r["raices"] == [37, 85]
+    assert r["intentos"] == 4 and r["rango_pleno"]
+
+    # Z[phi]: rango pleno certificado por refinamiento inerte p=2 k=2.
+    phi_p2_2 = ('{"tipo":"phi","n":2,'
+                '"filas":[[[0,242,0]],[[1,1,0]]]}')
+    r = certificar_entrada(cargar_json_estricto(phi_p2_2))
+    assert r["rango"] == 2 and r["certificado"] == "padic_p2_phi"
+    assert r["primo"] == 2 and r["raices"] is None
+    assert r["intentos"] == 6 and r["rango_pleno"]
 
     # Entradas invalidas rechazadas de forma determinista.
     invalidos = [
@@ -166,7 +196,7 @@ def _verificar_sinteticos(lineas):
         except ValueError:
             continue
         raise AssertionError("entrada invalida aceptada: %s" % txt)
-    lineas.append("sinteticos: 8 certificados OK; 6 entradas invalidas rechazadas")
+    lineas.append("sinteticos: 10 certificados OK; 6 entradas invalidas rechazadas")
 
 
 def _verificar_artefactos(gt):
@@ -179,8 +209,10 @@ def _verificar_artefactos(gt):
     assert len(gt) == 29
 
     for rel in ("README.md", "NOTICE.md", "PREREGISTRO_H1_H2.md",
-                "RESULTADO_H1_H2.md", "H0_ESQUELETO.md", "H0_REGISTRO.md",
+                "PREREGISTRO_v1.1.0.md", "RESULTADO_H1_H2.md",
+                "H0_ESQUELETO.md", "H0_REGISTRO.md",
                 ".zenodo.json", "CITATION.cff", "PUBLICACION_v1.0.0.md",
+                "PUBLICACION_v1.1.0.md",
                 "resultados/benchmark.json",
                 "resultados/certificado_exacto.txt",
                 "resultados/ground_truth.json"):
@@ -224,7 +256,7 @@ def _verificar_h0(lineas):
 
 def _verificar_benchmark(banco, gt, lineas):
     bm = _cargar_json("resultados/benchmark.json", exacto=True)
-    assert bm["esquema"] == "h1h2-benchmark-v1"
+    assert bm["esquema"] == "h1h2-benchmark-v2"
     assert bm["repeticiones"] == 5
     ids = [c["id"] for c in banco]
     assert bm["orden_casos"] == ids
@@ -241,6 +273,21 @@ def _verificar_benchmark(banco, gt, lineas):
         mc = c["metodos"]["c"]
         assert not mb["error"] and mb["rango"] == gt[cid], cid
         assert not mc["error"] and mc["rango"] == gt[cid], cid
+        for metodo in ("b", "c"):
+            mm = c["metodos"][metodo]
+            trazas = mm["memoria_traza_pico_reps_bytes"]
+            assert isinstance(trazas, list) and len(trazas) == 5, cid
+            assert all(isinstance(x, int) and x >= 0 for x in trazas), cid
+            med_t = _mediana([Fraction(x) for x in trazas])
+            assert med_t.denominator == 1, cid
+            assert mm["memoria_traza_pico_mediana_bytes"] == med_t, cid
+            assert len(mm["tiempo_reps_s"]) == 5, cid
+        assert mc["estado"] in ("CERT_MOD_P", "CERT_PADIC",
+                                "FALLBACK_EXACTO"), cid
+        assert len(mc["estados_reps"]) == 5, cid
+        assert all(e == mc["estado"] for e in mc["estados_reps"]), cid
+        assert len(mc["intentos_reps"]) == 5, cid
+        assert all(k == mc["intentos"] for k in mc["intentos_reps"]), cid
 
     # G1: cero errores de (c).
     errores_c = [cid for cid in ids if casos[cid]["metodos"]["c"]["error"]]
@@ -249,9 +296,9 @@ def _verificar_benchmark(banco, gt, lineas):
     for cid in ids:
         e = casos[cid]["metodos"]["c"]["estado"]
         states[e] = states.get(e, 0) + 1
-    assert states == {"CERT_MOD_P": 24, "FALLBACK_SNF": 5}, states
+    assert states == {"CERT_MOD_P": 24, "FALLBACK_EXACTO": 5}, states
     fallbacks = {cid for cid in ids
-                 if casos[cid]["metodos"]["c"]["estado"] == "FALLBACK_SNF"}
+                 if casos[cid]["metodos"]["c"]["estado"] == "FALLBACK_EXACTO"}
     assert fallbacks == FALLBACK_ESPERADOS
 
     # G2: existe caso con (a) falla/duda y (c) ok; ningun f global recupera.
@@ -276,17 +323,27 @@ def _verificar_benchmark(banco, gt, lineas):
     # G3, G4, G5 recalculados con Fraction sobre los datos publicados.
     speedups = []
     ratios = []
+    ratios_rss = []
     for cid in ids_L:
         t_b = casos[cid]["metodos"]["b"]["tiempo_mediano_s"]
         t_c = casos[cid]["metodos"]["c"]["tiempo_mediano_s"]
         assert t_b > 0 and t_c > 0, cid
         speedups.append(t_b / t_c)
+        mb_t = casos[cid]["metodos"]["b"][
+            "memoria_traza_pico_mediana_bytes"]
+        mc_t = casos[cid]["metodos"]["c"][
+            "memoria_traza_pico_mediana_bytes"]
+        assert isinstance(mb_t, int) and mb_t >= 0, cid
+        assert isinstance(mc_t, int) and mc_t >= 0, cid
+        den_t = mb_t if mb_t > 1 else 1
+        ratios.append(Fraction(mc_t, den_t))
         d_b = casos[cid]["metodos"]["b"]["memoria_delta_mediana_MiB"]
         d_c = casos[cid]["metodos"]["c"]["memoria_delta_mediana_MiB"]
         den = d_b if d_b > Fraction(1, 10 ** 9) else Fraction(1, 10 ** 9)
-        ratios.append(d_c / den)
+        ratios_rss.append(d_c / den)
     med_speedup = _mediana(speedups)
     med_ratio = _mediana(ratios)
+    med_ratio_rss = _mediana(ratios_rss)
     sum_b = sum(casos[cid]["metodos"]["b"]["tiempo_mediano_s"]
                 for cid in ids_L)
     sum_c = sum(casos[cid]["metodos"]["c"]["tiempo_mediano_s"]
@@ -307,12 +364,39 @@ def _verificar_benchmark(banco, gt, lineas):
     tol = Fraction(1, 10 ** 9)
     assert abs(Fraction(g["G3"]["mediana_speedup_b_sobre_c_en_L"])
                - med_speedup) <= tol
-    assert abs(Fraction(g["G4"]["mediana_ratio_mem_c_sobre_b_en_L"])
-               - med_ratio) <= tol
+    assert abs(Fraction(
+        g["G4"]["mediana_ratio_mem_traza_c_sobre_b_en_L"])
+        - med_ratio) <= tol
+    assert abs(Fraction(
+        g["G4"]["diagnostico_ru_maxrss"][
+            "mediana_ratio_mem_delta_c_sobre_b_en_L"])
+        - med_ratio_rss) <= tol
     assert abs(Fraction(g["G5"]["suma_t_b_L_s"]) - sum_b) <= tol
     assert abs(Fraction(g["G5"]["suma_t_c_L_s"]) - sum_c) <= tol
+
+    # Diagnosticos obligatorios (no deciden el veredicto).
+    diag = g["diagnosticos"]
+    fb = diag["fallback_exacto_por_caso"]
+    assert set(fb) == FALLBACK_ESPERADOS
+    for cid in FALLBACK_ESPERADOS:
+        mc = casos[cid]["metodos"]["c"]
+        assert fb[cid]["estado"] == "FALLBACK_EXACTO", cid
+        assert fb[cid]["intentos"] == mc["intentos"], cid
+        t_b = casos[cid]["metodos"]["b"]["tiempo_mediano_s"]
+        t_c = mc["tiempo_mediano_s"]
+        assert abs(Fraction(fb[cid]["speedup_b_sobre_c"])
+                   - t_b / t_c) <= tol, cid
+    rho2_diag = diag["rho2_phi_por_primo"]
+    phi_ids = [cid for cid in ids if casos[cid]["tipo"] == "phi"]
+    assert set(rho2_diag) == set(phi_ids)
+    for cid in phi_ids:
+        rho2_caso = casos[cid]["metodos"]["c"]["rho2_phi_por_primo"]
+        assert rho2_diag[cid] == rho2_caso, cid
+        assert set(rho2_caso) == {"11", "2", "3"}, cid
+        assert all(isinstance(v, int) and v >= 0
+                   for v in rho2_caso.values()), cid
     lineas.append("benchmark: G1..G5 OK; veredicto=Go; L=%d" % len(ids_L))
-    lineas.append("G3 mediana exacta speedup>=2 OK; G4 mediana ratio<=5/4 OK; "
+    lineas.append("G3 mediana exacta speedup>=2 OK; G4 mediana ratio traza<=5/4 OK; "
                   "G5 suma t_c<=t_b OK")
 
 
@@ -382,6 +466,15 @@ def main():
     _verificar_h0(lineas)
     _verificar_metodo_c(banco, gt, lineas)
     _verificar_sinteticos(lineas)
+    azar = Azar(SEMILLA)
+    a1, a2 = validar_bareiss(azar, banco)
+    b1, b2 = validar_rho_mod_p2(azar, banco)
+    c1, c2 = validar_rho_phi_p2(azar, banco)
+    d1, d2 = validar_phi_exacto(azar, banco, gt)
+    lineas.append(
+        "validaciones v1.1.0: bareiss=%d+%d rho_p2=%d+%d "
+        "rho_phi_p2=%d+%d phi_exacto=%d+%d OK"
+        % (a1, a2, b1, b2, c1, c2, d1, d2))
     _verificar_benchmark(banco, gt, lineas)
     _verificar_limpieza(lineas)
     _verificar_manifiesto(lineas)

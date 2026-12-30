@@ -4,8 +4,10 @@
 Recibe un caso desde la cache temporal (sin ground truth) y ejecuta el
 metodo pedido: (a) SVD float64, (b) SNF exacta completa, (c) pipeline
 modular con fallback. Devuelve por stdout un unico objeto JSON con el
-rango, estado, tiempo y memoria pico (RUSAGE_SELF). Este archivo es capa
-empirica: puede usar time, resource, numpy y float64 solo aqui.
+rango, estado, tiempo, memoria pico (RUSAGE_SELF) y, para (b) y (c), el
+pico de memoria Python incremental de una segunda llamada no cronometrada
+con tracemalloc. Este archivo es capa empirica: puede usar time, resource,
+tracemalloc, numpy y float64 solo aqui.
 """
 
 import argparse
@@ -29,6 +31,18 @@ def _filas_desde_json(data):
             d[col] = (a, b)
         filas.append(d)
     return filas
+
+
+def _medir_traza(func):
+    """Ejecuta func con tracemalloc y devuelve (resultado, pico_bytes)."""
+    import tracemalloc
+    tracemalloc.start()
+    try:
+        res = func()
+        _actual, pico = tracemalloc.get_traced_memory()
+    finally:
+        tracemalloc.stop()
+    return res, pico
 
 
 def ejecutar_a(data, con_svals):
@@ -82,28 +96,23 @@ def ejecutar_b(data):
     if data["tipo"] == "int":
         from exacto.perfil_raices_realizabilidad import snf_diag
         M = data["M"]
-        antes = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
-        t0 = time.perf_counter()
-        diag = snf_diag(M)
-        rank = len(diag)
-        t1 = time.perf_counter()
-        despues = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
-        return {
-            "metodo": "b",
-            "caso": data["id"],
-            "rango": rank,
-            "tiempo_s": t1 - t0,
-            "maxrss_antes": antes,
-            "maxrss_despues": despues,
-        }
-    from exacto.perfil_truncacion_4d_snf_global import snf_global_auto
-    filas = _filas_desde_json(data)
+
+        def correr():
+            return len(snf_diag(M))
+    else:
+        from exacto.perfil_truncacion_4d_snf_global import snf_global_auto
+        filas = _filas_desde_json(data)
+
+        def correr():
+            comp, _etapas = snf_global_auto(filas)
+            return len(comp)
     antes = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
     t0 = time.perf_counter()
-    comp, _etapas = snf_global_auto(filas)
-    rank = len(comp)
+    rank = correr()
     t1 = time.perf_counter()
     despues = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+    rank2, pico = _medir_traza(correr)
+    assert rank2 == rank
     return {
         "metodo": "b",
         "caso": data["id"],
@@ -111,79 +120,98 @@ def ejecutar_b(data):
         "tiempo_s": t1 - t0,
         "maxrss_antes": antes,
         "maxrss_despues": despues,
+        "memoria_traza_pico_bytes": pico,
     }
 
 
 def ejecutar_c(data):
     minmn = min(data["m"], data["n"])
     if data["tipo"] == "int":
-        from exacto.modular import rango_mod_p
-        from exacto.perfil_familias_invariantes import rho_mod_pk
-        from exacto.perfil_raices_realizabilidad import snf_diag
+        from exacto.fallback_exacto import rango_bareiss
+        from exacto.modular import rango_mod_p, rho_mod_p2
         M = data["M"]
-        antes = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
-        t0 = time.perf_counter()
-        rank = None
-        estado = None
-        intentos = 0
-        for p in (11, 2, 3):
-            r1 = rango_mod_p(M, p)
-            intentos += 1
-            if r1 == minmn:
-                rank = r1
-                estado = "CERT_MOD_P"
-                break
-            r2 = rho_mod_pk(M, p, 2)
-            intentos += 1
-            if r2 == minmn:
-                rank = r2
-                estado = "CERT_PADIC"
-                break
-        if rank is None:
-            rank = len(snf_diag(M))
-            estado = "FALLBACK_SNF"
-        t1 = time.perf_counter()
-        despues = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
-        return {
-            "metodo": "c",
-            "caso": data["id"],
-            "rango": rank,
-            "estado": estado,
-            "intentos": intentos,
-            "tiempo_s": t1 - t0,
-            "maxrss_antes": antes,
-            "maxrss_despues": despues,
-        }
-    from exacto.modular import rango_phi_modular, rango_phi_raiz
-    from exacto.perfil_truncacion_4d_snf_global import snf_global_auto
-    filas = _filas_desde_json(data)
+
+        def correr():
+            rank = None
+            estado = None
+            intentos = 0
+            for p in (11, 2, 3):
+                r1 = rango_mod_p(M, p)
+                intentos += 1
+                if r1 == minmn:
+                    rank = r1
+                    estado = "CERT_MOD_P"
+                    break
+                r2 = rho_mod_p2(M, p)
+                intentos += 1
+                if r2 == minmn:
+                    rank = r2
+                    estado = "CERT_PADIC"
+                    break
+            if rank is None:
+                rank = rango_bareiss(M)
+                estado = "FALLBACK_EXACTO"
+            return rank, estado, intentos, None
+    else:
+        from exacto.fallback_exacto import rango_phi_exacto
+        from exacto.modular import (
+            RAICES_P2_11,
+            rango_phi_modular,
+            rango_phi_raiz,
+            rho_phi_p2_inert,
+            rho_phi_p2_raiz,
+        )
+        filas = _filas_desde_json(data)
+        m = data["m"]
+        n = data["n"]
+
+        def correr():
+            rank = None
+            estado = None
+            intentos = 0
+            rho2_por_primo = {}
+            for p in (11, 2, 3):
+                if p == 11:
+                    r = rango_phi_raiz(filas, 11, 4)
+                    intentos += 1
+                    r_otra = rango_phi_raiz(filas, 11, 8)
+                    intentos += 1
+                    if r_otra > r:
+                        r = r_otra
+                else:
+                    r = rango_phi_modular(filas, p)
+                    intentos += 1
+                if r == minmn:
+                    rank = r
+                    estado = "CERT_MOD_P"
+                    break
+                if p == 11:
+                    r1 = rho_phi_p2_raiz(filas, 11, RAICES_P2_11[0])
+                    intentos += 1
+                    r2 = rho_phi_p2_raiz(filas, 11, RAICES_P2_11[1])
+                    intentos += 1
+                    r = r1 if r1 >= r2 else r2
+                else:
+                    r = rho_phi_p2_inert(filas, p)
+                    intentos += 1
+                rho2_por_primo[str(p)] = r
+                if r == minmn:
+                    rank = r
+                    estado = "CERT_PADIC"
+                    break
+            if rank is None:
+                rank = rango_phi_exacto(filas, m, n)
+                estado = "FALLBACK_EXACTO"
+            return rank, estado, intentos, rho2_por_primo
+
     antes = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
     t0 = time.perf_counter()
-    rank = None
-    estado = None
-    intentos = 0
-    for p in (11, 2, 3):
-        if p == 11:
-            r = rango_phi_raiz(filas, 11, 4)
-            intentos += 1
-            r_otra = rango_phi_raiz(filas, 11, 8)
-            intentos += 1
-            if r_otra > r:
-                r = r_otra
-        else:
-            r = rango_phi_modular(filas, p)
-            intentos += 1
-        if r == minmn:
-            rank = r
-            estado = "CERT_MOD_P"
-            break
-    if rank is None:
-        comp, _etapas = snf_global_auto(filas)
-        rank = len(comp)
-        estado = "FALLBACK_SNF"
+    rank, estado, intentos, rho2 = correr()
     t1 = time.perf_counter()
     despues = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
-    return {
+    res2, pico = _medir_traza(correr)
+    assert (res2[0], res2[1], res2[2]) == (rank, estado, intentos)
+    out = {
         "metodo": "c",
         "caso": data["id"],
         "rango": rank,
@@ -192,7 +220,11 @@ def ejecutar_c(data):
         "tiempo_s": t1 - t0,
         "maxrss_antes": antes,
         "maxrss_despues": despues,
+        "memoria_traza_pico_bytes": pico,
     }
+    if data["tipo"] == "phi":
+        out["rho2_phi_por_primo"] = rho2
+    return out
 
 
 def main():

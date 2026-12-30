@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
 """Arnés empírico del benchmark H1+H2 (capa empírica, no certificado).
 
-Puede usar reloj (time.perf_counter), float64, numpy y resource, solo en
-esta capa y en metodo_worker.py. Lee el ground truth exacto certificado de
-resultados/ground_truth.json, prepara una caché temporal externa (fuera de
-los artefactos), ejecuta 5 repeticiones por (caso, método) en subprocesos
-aislados con PYTHONDONTWRITEBYTECODE=1 python3 -B, agrega medianas, hace el
-barrido uniforme de tolerancia y aplica la regla Go/No-go G1-G5.
-Escribe resultados/benchmark.json sin rutas locales ni timestamps.
+Puede usar reloj (time.perf_counter), float64, numpy, resource y tracemalloc,
+solo en esta capa y en metodo_worker.py. Lee el ground truth exacto
+certificado de resultados/ground_truth.json, prepara una caché temporal
+externa (fuera de los artefactos), ejecuta 5 repeticiones por (caso, método)
+en subprocesos aislados con PYTHONDONTWRITEBYTECODE=1 python3 -B, agrega
+medianas, hace el barrido uniforme de tolerancia y aplica la regla Go/No-go
+G1-G5 (esquema h1h2-benchmark-v2, con G4 medida por tracemalloc en una
+segunda llamada no cronometrada). Escribe resultados/benchmark.json sin
+rutas locales ni timestamps.
 """
 
 import json
@@ -181,6 +183,7 @@ def _correr_caso(caso, ruta_cache, gt):
     deltas_b = [max(0, r["maxrss_despues"] - r["maxrss_antes"]) / MIB
                 for r in reps_b]
     picos_b = [r["maxrss_despues"] / MIB for r in reps_b]
+    trazas_b = [r["memoria_traza_pico_bytes"] for r in reps_b]
     rangos_b = [r["rango"] for r in reps_b]
     rango_b = int(_mediana(rangos_b))
     mb = {
@@ -192,6 +195,8 @@ def _correr_caso(caso, ruta_cache, gt):
         "memoria_pico_mediana_MiB": _mediana(picos_b),
         "memoria_delta_mediana_MiB": _mediana(deltas_b),
         "memoria_delta_reps_MiB": deltas_b,
+        "memoria_traza_pico_mediana_bytes": _mediana(trazas_b),
+        "memoria_traza_pico_reps_bytes": trazas_b,
     }
     if caso["tipo"] == "phi":
         mb["nota"] = "snf_global_auto sobre Z[phi]"
@@ -205,6 +210,7 @@ def _correr_caso(caso, ruta_cache, gt):
     deltas_c = [max(0, r["maxrss_despues"] - r["maxrss_antes"]) / MIB
                 for r in reps_c]
     picos_c = [r["maxrss_despues"] / MIB for r in reps_c]
+    trazas_c = [r["memoria_traza_pico_bytes"] for r in reps_c]
     rangos_c = [r["rango"] for r in reps_c]
     estados_c = [r["estado"] for r in reps_c]
     intentos_c = [r["intentos"] for r in reps_c]
@@ -222,7 +228,13 @@ def _correr_caso(caso, ruta_cache, gt):
         "memoria_pico_mediana_MiB": _mediana(picos_c),
         "memoria_delta_mediana_MiB": _mediana(deltas_c),
         "memoria_delta_reps_MiB": deltas_c,
+        "memoria_traza_pico_mediana_bytes": _mediana(trazas_c),
+        "memoria_traza_pico_reps_bytes": trazas_c,
     }
+    if caso["tipo"] == "phi":
+        rho2_reps = [r.get("rho2_phi_por_primo") for r in reps_c]
+        assert all(x == rho2_reps[0] for x in rho2_reps)
+        mc["rho2_phi_por_primo"] = rho2_reps[0]
     entrada["metodos"]["c"] = mc
     return entrada
 
@@ -314,24 +326,50 @@ def _evaluar_go_no_go(banco, resultados, barrido):
     g2 = bool(candidatos_g2) and len(f_rec_global) == 0
 
     speedups = {}
-    ratios_mem = {}
+    ratios_mem_rss = {}
+    ratios_mem_traza = {}
     for cid in ids_L:
         tb = resultados[cid]["metodos"]["b"]["tiempo_mediano_s"]
         tc = resultados[cid]["metodos"]["c"]["tiempo_mediano_s"]
         speedups[cid] = tb / tc if tc > 0 else float("inf")
         db = resultados[cid]["metodos"]["b"]["memoria_delta_mediana_MiB"]
         dc = resultados[cid]["metodos"]["c"]["memoria_delta_mediana_MiB"]
-        ratios_mem[cid] = dc / max(db, 1e-9)
+        ratios_mem_rss[cid] = dc / max(db, 1e-9)
+        mb_t = resultados[cid]["metodos"]["b"][
+            "memoria_traza_pico_mediana_bytes"]
+        mc_t = resultados[cid]["metodos"]["c"][
+            "memoria_traza_pico_mediana_bytes"]
+        ratios_mem_traza[cid] = mc_t / max(mb_t, 1)
     median_speedup_L = _mediana([speedups[cid] for cid in ids_L])
-    median_ratio_mem_L = _mediana([ratios_mem[cid] for cid in ids_L])
+    median_ratio_mem_traza_L = _mediana(
+        [ratios_mem_traza[cid] for cid in ids_L])
+    median_ratio_mem_rss_L = _mediana(
+        [ratios_mem_rss[cid] for cid in ids_L])
     suma_t_b_L = sum(resultados[cid]["metodos"]["b"]["tiempo_mediano_s"]
                      for cid in ids_L)
     suma_t_c_L = sum(resultados[cid]["metodos"]["c"]["tiempo_mediano_s"]
                      for cid in ids_L)
     g3 = median_speedup_L >= 2.0
-    g4 = median_ratio_mem_L <= 1.25
+    g4 = median_ratio_mem_traza_L <= 1.25
     g5 = suma_t_c_L <= suma_t_b_L
     veredicto = "Go" if (g1 and g2 and g3 and g4 and g5) else "No-go"
+    fallback_ids = [cid for cid in ids
+                    if resultados[cid]["metodos"]["c"]["estado"]
+                    == "FALLBACK_EXACTO"]
+    fallback_diag = {}
+    for cid in fallback_ids:
+        tb = resultados[cid]["metodos"]["b"]["tiempo_mediano_s"]
+        tc = resultados[cid]["metodos"]["c"]["tiempo_mediano_s"]
+        fallback_diag[cid] = {
+            "estado": resultados[cid]["metodos"]["c"]["estado"],
+            "intentos": resultados[cid]["metodos"]["c"]["intentos"],
+            "speedup_b_sobre_c": tb / tc if tc > 0 else float("inf"),
+        }
+    rho2_phi_diag = {}
+    for cid in ids:
+        if resultados[cid]["tipo"] == "phi":
+            rho2_phi_diag[cid] = resultados[cid]["metodos"]["c"].get(
+                "rho2_phi_por_primo")
 
     errores_a = [cid for cid in ids
                  if resultados[cid]["metodos"]["a"]["error"]]
@@ -361,8 +399,14 @@ def _evaluar_go_no_go(banco, resultados, barrido):
         },
         "G4": {
             "pasa": bool(g4),
-            "mediana_ratio_mem_c_sobre_b_en_L": median_ratio_mem_L,
+            "mediana_ratio_mem_traza_c_sobre_b_en_L":
+                median_ratio_mem_traza_L,
             "umbral": 1.25,
+            "diagnostico_ru_maxrss": {
+                "mediana_ratio_mem_delta_c_sobre_b_en_L":
+                    median_ratio_mem_rss_L,
+                "nota": "diagnostico heredado; no decide G4 en v1.1.0",
+            },
         },
         "G5": {
             "pasa": bool(g5),
@@ -377,7 +421,13 @@ def _evaluar_go_no_go(banco, resultados, barrido):
             "n_dudas_a": len(dudas_a),
             "estados_c": estados_c,
             "speedup_b_sobre_c_por_caso_L": speedups,
-            "ratio_mem_c_sobre_b_por_caso_L": ratios_mem,
+            "ratio_mem_traza_c_sobre_b_por_caso_L": ratios_mem_traza,
+            "ratio_mem_delta_ru_maxrss_c_sobre_b_por_caso_L":
+                ratios_mem_rss,
+        },
+        "diagnosticos": {
+            "fallback_exacto_por_caso": fallback_diag,
+            "rho2_phi_por_primo": rho2_phi_diag,
         },
     }
 
@@ -410,7 +460,7 @@ def main():
         "maquina": platform.machine(),
     }
     salida = {
-        "esquema": "h1h2-benchmark-v1",
+        "esquema": "h1h2-benchmark-v2",
         "capa": "empirica (no certificado); registro exacto en certificado_exacto.txt",
         "nota_licencia": "GPL-3.0-or-later; ver LICENSE y NOTICE.md",
         "entorno": entorno,
@@ -432,9 +482,11 @@ def main():
           % (go_no_go["G1"]["pasa"], go_no_go["G2"]["pasa"],
              go_no_go["G3"]["pasa"], go_no_go["G4"]["pasa"],
              go_no_go["G5"]["pasa"], go_no_go["veredicto"]))
-    print("mediana speedup L=%.4f ratio_mem_L=%.4f"
+    print("mediana speedup L=%.4f ratio_mem_traza_L=%.4f ratio_mem_rss_L=%.4f"
           % (go_no_go["G3"]["mediana_speedup_b_sobre_c_en_L"],
-             go_no_go["G4"]["mediana_ratio_mem_c_sobre_b_en_L"]))
+             go_no_go["G4"]["mediana_ratio_mem_traza_c_sobre_b_en_L"],
+             go_no_go["G4"]["diagnostico_ru_maxrss"][
+                 "mediana_ratio_mem_delta_c_sobre_b_en_L"]))
     print("TODO OK: benchmark.py")
 
 

@@ -12,13 +12,19 @@ de la línea `cruce_puentes`:
   completa.
 
 El experimento preregistrado terminó con **veredicto Go para H2** en el
-banco fijo de 29 casos. La búsqueda de prior art (H0) se ejecutó el
-2026-12-30 con alcance y limitaciones declarados en `H0_REGISTRO.md`.
-El paquete está publicado en el repositorio público
-`https://github.com/alexisromtz-lab/cruce_puentes_h1h2` (tag `v1.0.0`)
-y depositado en Zenodo con DOI `10.5281/zenodo.25800244`
-(`https://doi.org/10.5281/zenodo.25800244`); la nota de publicación es
-`PUBLICACION_v1.0.0.md`.
+banco fijo de 29 casos. La versión actual es **v1.1.0** (enmienda
+`PREREGISTRO_v1.1.0.md`, DOI `10.5281/zenodo.25803608`), que ataca los
+tres límites declarados de v1.0.0 sin reescribir su veredicto ni sus
+cifras. La versión v1.0.0 se conserva en el tag `v1.0.0` y en el
+depósito Zenodo `10.5281/zenodo.25800244`
+(`https://doi.org/10.5281/zenodo.25800244`), documentado en
+`PUBLICACION_v1.0.0.md`; v1.1.0 es una versión nueva del mismo concepto
+Zenodo `10.5281/zenodo.25800243`, con nota en `PUBLICACION_v1.1.0.md`.
+La búsqueda de prior art (H0) se ejecutó el 2026-12-30 con alcance y
+limitaciones declarados en `H0_REGISTRO.md`. El paquete está publicado
+en el repositorio público
+`https://github.com/alexisromtz-lab/cruce_puentes_h1h2` (tags `v1.0.0`
+y `v1.1.0`).
 
 ## Los tres registros (separados)
 
@@ -29,48 +35,58 @@ y depositado en Zenodo con DOI `10.5281/zenodo.25800244`
 2. **Registro empírico (medido):** `benchmark.py` + `metodo_worker.py`
    comparan (a) SVD `float64`, (b) SNF exacta completa y (c) pipeline
    modular con fallback, en subprocesos aislados, 5 repeticiones por
-   (caso, método), mediana. Salida: `resultados/benchmark.json` (sin rutas
-   locales ni marcas temporales).
+   (caso, método), mediana. Salida: `resultados/benchmark.json` (esquema
+   `h1h2-benchmark-v2` en v1.1.0, con memoria por `tracemalloc`; sin
+   rutas locales ni marcas temporales).
 3. **Registro de hipótesis (veredicto):** regla binaria G1–G5 fijada en
-   `PREREGISTRO_H1_H2.md` (con Enmiendas 1–3) antes de medir. El
-   veredicto y sus matices están en `RESULTADO_H1_H2.md`.
+   `PREREGISTRO_H1_H2.md` (con Enmiendas 1–3) antes de medir, y enmienda
+   `PREREGISTRO_v1.1.0.md` para v1.1.0 (mismos umbrales; G4 medida con
+   `tracemalloc` en bytes). El veredicto y sus matices están en
+   `RESULTADO_H1_H2.md`.
 
-Resumen de la regla G1–G5 sobre el subconjunto L (22 casos con
+Resumen de la regla G1–G5 de v1.1.0 sobre el subconjunto L (22 casos con
 `min(m,n) ≥ 12`):
 
-| regla | condición preregistrada | medido | pasa |
+| regla | condición preregistrada | medido v1.1.0 | pasa |
 |---|---|---|---|
 | G1 | 0 errores de (c) en los 29 casos | 0 errores | sí |
 | G2 | (a) falla o duda y (c) acierta; ningún `f` uniforme recupera todo | `z12_k4..z12_k12`; 0 `f` global | sí |
-| G3 | mediana en L de `t_b/t_c ≥ 2.0` | 7.108 | sí |
-| G4 | mediana en L de `mem_delta_c/max(mem_delta_b,1e-9) ≤ 1.25` | 0.000 | sí |
-| G5 | suma de medianas `t_c ≤ t_b` en L | 6.388 s ≤ 13.219 s | sí |
+| G3 | mediana en L de `t_b/t_c ≥ 2.0` | 6.640 | sí |
+| G4 | mediana en L de `traza_c/max(traza_b,1) ≤ 1.25` | 0.691 | sí |
+| G5 | suma de medianas `t_c ≤ t_b` en L | 3.092 s ≤ 10.623 s | sí |
 
 **Veredicto: Go para H2** (solo para este banco, este entorno y estos
-métodos).
+métodos; el veredicto y las cifras de v1.0.0 no se reescriben y siguen
+en `RESULTADO_H1_H2.md` y `PUBLICACION_v1.0.0.md`).
 
-Matices obligatorios del resultado:
+Matices obligatorios del resultado v1.1.0:
 
 - (a) `float64` comete 5 errores de rango y 1 duda, todos en `Z12`
   (`z12_k4..z12_k12`): la matriz redondeada es esencialmente singular por
   representación, no por tolerancia. Ningún factor uniforme de la rejilla
   `{10^-6,...,10^6}` recupera los 29 casos.
-- (c) no comete errores: certifica rango pleno en 24 casos y hace
-  fallback a SNF exacta en 5 (`rig_16`, `rig_24`, `rig_600_base`,
-  `rig_600_trunc`, `z12_half`).
-- Los 5 casos con fallback son más lentos que (b) (speedups 0.25–0.78).
-  La ventaja temporal agregada proviene de los casos que certifican
-  temprano.
-- G4 no demuestra ahorro de memoria: 16 de 22 ratios en L son 0 por
-  resolución de `ru_maxrss`; los positivos son 0.443, 1.022, 1.143, 1.25,
-  1.25 y 2.0.
-- En `Z[φ]` el prototipo no implementa refinamiento `p`-ádico `k=2`
-  (limitación declarada en el preregistro); por eso los dos casos `Z[φ]`
-  siempre hacen fallback.
+- (c) no comete errores: certifica rango pleno en 24 casos con
+  `CERT_MOD_P` y hace fallback exacto en 5 (`rig_16`, `rig_24`,
+  `rig_600_base`, `rig_600_trunc`, `z12_half`). En el banco no hay
+  ningún `CERT_PADIC`; los certificados `padic_p2` y `padic_p2_phi` se
+  cubren con casos sintéticos.
+- El fallback de v1.1.0 mejora a v1.0.0, pero sigue siendo más lento
+  que (b) en 4 de 5 casos fallback (speedups 0.43–1.17; solo
+  `rig_600_trunc` supera 1). La ventaja temporal agregada proviene de
+  los casos que certifican temprano.
+- G4 pasa con la nueva medida por `tracemalloc` (mediana 0.691 ≤ 1.25),
+  pero no es ahorro uniforme: los 5 fallbacks tienen ratio de traza
+  > 1 (1.30–3.58). El ratio heredado de `ru_maxrss` sigue en 0.0 como
+  diagnóstico y no decide G4; la traza mide memoria Python incremental,
+  no la RSS total.
+- En `Z[φ]` el refinamiento `p`-ádico `k=2` ya está implementado y
+  validado, pero los dos casos `Z[φ]` del banco son deficientes en rango
+  (`470 < 480` y `508 < 524`), así que siguen haciendo fallback exacto
+  (`rho_2` por primo se reporta como diagnóstico).
 - No se reclama novedad mundial, ni reducción de latencia o energía, ni
   superioridad general de SNF. H0 quedó ejecutado con el alcance y las
-  limitaciones de `H0_REGISTRO.md`; no se abren H3, H4 ni H5, ni
-  P3/P4/P7/P8.
+  limitaciones de `H0_REGISTRO.md` (B parcial en componentes); no se
+  abren H3, H4 ni H5, ni P3/P4/P7/P8.
 
 ## Antecedentes H0 y postura de presentación
 
@@ -115,18 +131,24 @@ Certificador exacto de rango, solo biblioteca estándar, sin `float`,
 reloj, red ni aleatoriedad. Implementa el método (c) del benchmark:
 
 - **Matriz entera densa:** prueba `rank mod p` para `p ∈ (11, 2, 3)`; si
-  no es pleno, prueba `rank_{Z/p^2}`; si tampoco, calcula SNF exacta.
+  no es pleno, prueba `rho_mod_p2` sobre `Z/p^2`; si tampoco, calcula el
+  rango exacto por `rango_bareiss` (Bareiss fracción-libre con pivoteo
+  completo).
 - **Matriz en `Z[φ]`** (`φ² = φ + 1`, filas dispersas): prueba `rank` en
   `F_11[φ]/(φ²-φ-1)` por ambas raíces (`φ→4`, `φ→8`, máximo), luego
-  `F_2` y `F_3` sobre el cociente `F_{p²}`; si no certifica, calcula SNF
-  exacta en `Z[φ]` (vía optimizada del banco P6 para factores `2` y `π`, y
-  SNF euclídea densa si aparecen otros primos de torsión, de modo que el
-  rango exacto está cubierto para cualquier matriz de `Z[φ]`).
+  `F_2` y `F_3` sobre el cociente `F_{p²}`; si no certifica, prueba
+  refinamiento `p`-ádico `k=2` (para `p=11`, raíces levantadas `φ→37` y
+  `φ→85` módulo `121`; para `p=2,3`, `rho_phi_p2_inert` sobre `O/(p²)`);
+  si tampoco, calcula el rango exacto en `Z[φ]` por `rango_phi_exacto`
+  (pivotes unidad, promoción iterativa por `2` o `π = φ - 3`,
+  realificación y `rango_bareiss`).
 
 Un certificado modular solo se emite cuando el rango modular alcanza
 `min(m,n)`; eso garantiza un menor no nulo módulo `p` (o `p²`) y, por
-tanto, rango pleno exacto. En cualquier otro caso se devuelve el rango de
-la SNF exacta. `certificado = "trivial"` corresponde a dimensión mínima 0.
+tanto, rango pleno exacto. En cualquier otro caso se devuelve el rango
+exacto del fallback. `certificado = "trivial"` corresponde a dimensión
+mínima 0. `intentos` cuenta cada filtro modular ejecutado (en `Z[φ]`,
+`p=11` cuenta cada raíz).
 
 ### Uso
 
@@ -139,7 +161,7 @@ printf '[[1,0,0],[0,2,0],[0,0,3]]' | \
 printf '[[66,0],[0,1]]' | \
   PYTHONDONTWRITEBYTECODE=1 python3 -B rango_exacto.py --entrada -
 
-# Matriz singular: fallback SNF exacta
+# Matriz singular: fallback exacto por Bareiss
 printf '[[1,2],[2,4]]' | \
   PYTHONDONTWRITEBYTECODE=1 python3 -B rango_exacto.py --entrada -
 
@@ -153,7 +175,7 @@ Salidas (JSON determinista, una línea):
 ```json
 {"certificado":"mod_p","id":null,"intentos":1,"m":3,"n":3,"primo":11,"raices":null,"rango":3,"rango_pleno":true,"tipo":"int"}
 {"certificado":"padic_p2","id":null,"intentos":2,"m":2,"n":2,"primo":11,"raices":null,"rango":2,"rango_pleno":true,"tipo":"int"}
-{"certificado":"snf","id":null,"intentos":6,"m":2,"n":2,"primo":null,"raices":null,"rango":1,"rango_pleno":false,"tipo":"int"}
+{"certificado":"exacto","id":null,"intentos":6,"m":2,"n":2,"primo":null,"raices":null,"rango":1,"rango_pleno":false,"tipo":"int"}
 {"certificado":"mod_p_phi","id":null,"intentos":2,"m":2,"n":2,"primo":11,"raices":[4,8],"rango":2,"rango_pleno":true,"tipo":"phi"}
 ```
 
@@ -169,8 +191,10 @@ Formatos de entrada admitidos:
   certifica, `2` si la entrada es inválida (mensaje por `stderr`).
 
 Campos de salida: `id`, `tipo`, `m`, `n`, `rango`, `rango_pleno`,
-`certificado` (`trivial` | `mod_p` | `padic_p2` | `mod_p_phi` | `snf` |
-`snf_phi`), `primo`, `raices`, `intentos`.
+`certificado` (`trivial` | `mod_p` | `padic_p2` | `mod_p_phi` |
+`padic_p2_phi` | `exacto` | `exacto_phi`), `primo`, `raices`,
+`intentos`. Los estados de (c) en el benchmark son `CERT_MOD_P`,
+`CERT_PADIC` y `FALLBACK_EXACTO`.
 
 ## Reproducción y autoverificación
 
@@ -210,16 +234,19 @@ NOTICE.md                  procedencia y licencias
 LICENSE                    GPL-3.0-or-later
 LICENSE-CC-BY-4.0.txt      licencia de documentación
 PREREGISTRO_H1_H2.md       preregistro fijado antes de medir (Enmiendas 1-3)
+PREREGISTRO_v1.1.0.md      enmienda v1.1.0 fijada antes de su medición oficial
 RESULTADO_H1_H2.md         informe de resultado y matices del veredicto Go
 H0_ESQUELETO.md            protocolo fijado de prior art
 H0_REGISTRO.md             registro de ejecución H0, hallazgos y decisión
 .zenodo.json               metadatos del depósito Zenodo
 CITATION.cff               metadatos de cita (CFF 1.2.0)
 PUBLICACION_v1.0.0.md      nota de publicación, alcance y verificación
+PUBLICACION_v1.1.0.md      nota de publicación v1.1.0 (versión del concepto)
 rango_exacto.py            CLI/librería de rango exacto certificado (H1+H2)
 certificado_exacto.py      certificado exacto del banco de 29 casos
 benchmark.py               arnés empírico (capa medida, puede usar reloj/float64)
 metodo_worker.py           trabajador aislado de (a)/(b)/(c)
+validar_v11.py             validaciones §5 de v1.1.0 (semilla fija, sin random)
 verificar.py               autoverificación determinista del paquete
 exacto/                    módulos exactos (int/Fraction/Z[φ], sin floats)
 resultados/
@@ -243,14 +270,22 @@ SHA256SUMS.txt             hashes SHA-256 de todos los archivos del paquete
 ## Estado de publicación
 
 - H0 ejecutado el 2026-12-30; registro en `H0_REGISTRO.md`.
-- Publicación del 2026-12-30: repositorio público
+- Publicación v1.0.0 del 2026-12-30: repositorio público
   `https://github.com/alexisromtz-lab/cruce_puentes_h1h2` (rama `main`,
   tag `v1.0.0`, sin GitHub Release) y depósito Zenodo independiente con
   DOI `10.5281/zenodo.25800244` (`https://doi.org/10.5281/zenodo.25800244`),
   relacionado con el release previo de la línea `10.5281/zenodo.25721713`
   (no es nueva versión del concepto `25540889`). El archivo determinista
   `cruce_puentes_h1h2-v1.0.0.tar.gz` y su `.sha256` están en el depósito.
-- Difusión: correo técnico puntual, uno a uno, a contactos verificados;
-  los borradores y registros de envío quedan fuera del repositorio.
+- Publicación v1.1.0 del 2026-12-30: versión nueva del mismo concepto
+  Zenodo `10.5281/zenodo.25800243`, DOI de versión
+  `10.5281/zenodo.25803608` (`https://doi.org/10.5281/zenodo.25803608`),
+  tag `v1.1.0` en el mismo repositorio; el depósito v1.0.0 no se muta.
+  Archivo determinista `cruce_puentes_h1h2-v1.1.0.tar.gz` y su `.sha256`.
+  Detalle en `PUBLICACION_v1.1.0.md`.
+- Difusión v1.0.0: correo técnico puntual, uno a uno, a contactos
+  verificados; los borradores y registros de envío quedan fuera del
+  repositorio. No se reenvían correos por v1.1.0 sin instrucción
+  explícita.
 - No se publican rutas locales, ubicaciones de respaldo, credenciales ni
   cifras sin el certificado reproducible de este repositorio.
