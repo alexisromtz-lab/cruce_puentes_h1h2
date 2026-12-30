@@ -1,0 +1,150 @@
+# Resultado del benchmark preregistrado H1+H2
+
+Fecha de cierre: 2026-12-30. Este documento reporta el resultado del
+preregistro `PREREGISTRO_H1_H2.md` (incluidas sus Enmiendas 1, 2 y 3)
+aplicado en este repositorio aislado GPL-3.0-or-later. Los tres registros
+se mantienen separados.
+
+## 1. Registro exacto (certificado)
+
+- Herramienta: `certificado_exacto.py`, con los módulos `exacto/*.py`.
+- Aritmética: solo `int` y `fractions.Fraction` (y `Z[phi]` exacto); sin
+  `float`, sin reloj, sin aleatoriedad, sin red y sin marcas temporales.
+- Corrida doble con `PYTHONDONTWRITEBYTECODE=1 python3 -B
+  certificado_exacto.py`: `RC 0` en ambas, `stderr` de 0 bytes, salidas
+  idénticas (`CMP=0`) para `resultados/certificado_exacto.txt`,
+  `resultados/ground_truth.json` y `stdout`.
+- Banco exacto: 29 casos, 22 en el subconjunto L (`min(m,n) >= 12`).
+  - 17 Laplacianos de Hodge: cadenas SNF de P6 verificadas para 5-, 16-,
+    8-, 24-celda y 600-celda `L0_red` (119x119).
+  - 4 rigideces enteras sin primitivar de P6: `rig_5` (10), `rig_16` (22),
+    `rig_8` (32), `rig_24` (86); cadenas de regresión verificadas.
+  - 2 rigideces en `Z[phi]`: `rig_600_base` rango 470, `v2=[285,181,4,0]`,
+    `vpi=[469,1]`; `rig_600_trunc` rango 508, `v2=[308,193,5,2]`,
+    `vpi=[506,2]`; rango mod 5 con `phi -> 3` = 469 y 506.
+  - 6 casos `Z12`: `z12_half` rango 11 con núcleo `span(h)`; `z12_k4` ...
+    `z12_k12` rango 12, `A_k h = 12 h`, `A_k v = 12 D_k v` en el
+    complemento, `det(A_k) = 12^12 D_k^11`.
+- Salidas del certificado: `resultados/certificado_exacto.txt` y
+  `resultados/ground_truth.json`. El texto termina con
+  `TODO OK: certificado_exacto.py`.
+
+## 2. Registro empírico (medido)
+
+- Arnés: `benchmark.py` y `metodo_worker.py`; cada (caso, método) en
+  subproceso aislado con `PYTHONDONTWRITEBYTECODE=1 python3 -B`, matriz
+  cargada desde caché temporal externa antes de cronometrar, 5
+  repeticiones, mediana. El trabajador no recibe el ground truth.
+- Entorno medido: CPython 3.9.6, numpy 2.0.2, Darwin 25.5.0, arm64.
+- Artefacto: `resultados/benchmark.json` (sin rutas locales ni
+  timestamps).
+- Métodos: (a) SVD `float64` con `tol = max(m,n)*eps*s_max` y marca de
+  duda; (b) SNF exacta completa (`snf_diag` o `snf_global_auto`); (c)
+  filtro modular con primos `(11,2,3)`, refinamiento `Z/p^2` en enteros,
+  `F_p[phi]/(phi^2-phi-1)` en `Z[phi]` y fallback a SNF exacta.
+
+Tabla por caso (tiempos medianos en segundos; `err/duda` solo aplica a
+(a); `b/c` es `t_b/t_c`; `mem` es delta de `ru_maxrss` en MiB):
+
+| caso | tipo | L | gt | (a) rango | (a) err/duda | (b) rango | (c) rango | (c) estado | t_a (s) | t_b (s) | t_c (s) | b/c | mem_b (MiB) | mem_c (MiB) |
+|---|---|:--:|--:|--:|---|---:|--:|---|---:|---:|---:|---:|---:|---:|
+| `lap_5_L0_red` | int | no | 4 | 4 | no/no | 4 | 4 | CERT_MOD_P | 0.000108 | 0.000040 | 0.000020 | 1.98 | 0.0000 | 0.0000 |
+| `lap_5_L1` | int | no | 10 | 10 | no/no | 10 | 10 | CERT_MOD_P | 0.000129 | 0.000062 | 0.000039 | 1.59 | 0.0000 | 0.0000 |
+| `lap_5_L2` | int | no | 10 | 10 | no/no | 10 | 10 | CERT_MOD_P | 0.000113 | 0.000052 | 0.000037 | 1.40 | 0.0000 | 0.0000 |
+| `lap_5_L3_red` | int | no | 4 | 4 | no/no | 4 | 4 | CERT_MOD_P | 0.000077 | 0.000037 | 0.000021 | 1.79 | 0.0000 | 0.0000 |
+| `lap_16_L0_red` | int | no | 7 | 7 | no/no | 7 | 7 | CERT_MOD_P | 0.000093 | 0.000207 | 0.000039 | 5.27 | 0.0000 | 0.0000 |
+| `lap_16_L1` | int | sí | 24 | 24 | no/no | 24 | 24 | CERT_MOD_P | 0.000204 | 0.001407 | 0.000159 | 8.83 | 0.0000 | 0.0000 |
+| `lap_16_L2` | int | sí | 32 | 32 | no/no | 32 | 32 | CERT_MOD_P | 0.000111 | 0.004707 | 0.000320 | 14.71 | 0.0000 | 0.0000 |
+| `lap_16_L3_red` | int | sí | 15 | 15 | no/no | 15 | 15 | CERT_MOD_P | 0.000097 | 0.000932 | 0.000117 | 8.00 | 0.0000 | 0.0000 |
+| `lap_8_L0_red` | int | sí | 15 | 15 | no/no | 15 | 15 | CERT_MOD_P | 0.000103 | 0.001145 | 0.000125 | 9.13 | 0.0000 | 0.0000 |
+| `lap_8_L1` | int | sí | 32 | 32 | no/no | 32 | 32 | CERT_MOD_P | 0.000155 | 0.005355 | 0.000319 | 16.80 | 0.0000 | 0.0000 |
+| `lap_8_L2` | int | sí | 24 | 24 | no/no | 24 | 24 | CERT_MOD_P | 0.000104 | 0.001412 | 0.000147 | 9.63 | 0.0000 | 0.0000 |
+| `lap_8_L3_red` | int | no | 7 | 7 | no/no | 7 | 7 | CERT_MOD_P | 0.000078 | 0.000240 | 0.000040 | 5.99 | 0.0000 | 0.0000 |
+| `lap_24_L0_red` | int | sí | 23 | 23 | no/no | 23 | 23 | CERT_MOD_P | 0.000100 | 0.006352 | 0.000369 | 17.24 | 0.0000 | 0.0000 |
+| `lap_24_L1` | int | sí | 96 | 96 | no/no | 96 | 96 | CERT_MOD_P | 0.000501 | 1.427726 | 0.018676 | 76.45 | 0.0625 | 0.0781 |
+| `lap_24_L2` | int | sí | 96 | 96 | no/no | 96 | 96 | CERT_MOD_P | 0.000526 | 1.130733 | 0.012357 | 91.51 | 0.0625 | 0.0781 |
+| `lap_24_L3_red` | int | sí | 23 | 23 | no/no | 23 | 23 | CERT_MOD_P | 0.000124 | 0.007303 | 0.000422 | 17.30 | 0.0000 | 0.0000 |
+| `lap_600_L0_red` | int | sí | 119 | 119 | no/no | 119 | 119 | CERT_MOD_P | 0.000994 | 5.811633 | 0.034025 | 170.81 | 0.1094 | 0.1250 |
+| `rig_5` | int | no | 10 | 10 | no/no | 10 | 10 | CERT_MOD_P | 0.000097 | 0.000134 | 0.000064 | 2.10 | 0.0000 | 0.0000 |
+| `rig_16` | int | sí | 22 | 22 | no/no | 22 | 22 | FALLBACK_SNF | 0.000152 | 0.001632 | 0.006590 | 0.25 | 0.0000 | 0.0000 |
+| `rig_8` | int | sí | 32 | 32 | no/no | 32 | 32 | CERT_MOD_P | 0.000143 | 0.001946 | 0.000313 | 6.21 | 0.0000 | 0.0000 |
+| `rig_24` | int | sí | 86 | 86 | no/no | 86 | 86 | FALLBACK_SNF | 0.000574 | 0.085592 | 0.255858 | 0.33 | 0.0625 | 0.1250 |
+| `rig_600_base` | phi | sí | 470 | 470 | no/no | 470 | 470 | FALLBACK_SNF | 0.044269 | 1.938051 | 2.480873 | 0.78 | 2.8906 | 2.9531 |
+| `rig_600_trunc` | phi | sí | 508 | 508 | no/no | 508 | 508 | FALLBACK_SNF | 0.066185 | 2.788995 | 3.574928 | 0.78 | 3.4531 | 1.5312 |
+| `z12_half` | int | sí | 11 | 11 | no/no | 11 | 11 | FALLBACK_SNF | 0.000115 | 0.000581 | 0.001763 | 0.33 | 0.0000 | 0.0000 |
+| `z12_k4` | int | sí | 12 | 11 | sí/sí | 12 | 12 | CERT_MOD_P | 0.000101 | 0.000723 | 0.000127 | 5.69 | 0.0000 | 0.0000 |
+| `z12_k6` | int | sí | 12 | 11 | sí/no | 12 | 12 | CERT_MOD_P | 0.000114 | 0.000847 | 0.000144 | 5.87 | 0.0000 | 0.0000 |
+| `z12_k8` | int | sí | 12 | 11 | sí/no | 12 | 12 | CERT_MOD_P | 0.000112 | 0.000758 | 0.000146 | 5.19 | 0.0000 | 0.0000 |
+| `z12_k10` | int | sí | 12 | 11 | sí/no | 12 | 12 | CERT_MOD_P | 0.000080 | 0.000628 | 0.000114 | 5.51 | 0.0000 | 0.0000 |
+| `z12_k12` | int | sí | 12 | 11 | sí/no | 12 | 12 | CERT_MOD_P | 0.000080 | 0.000646 | 0.000118 | 5.48 | 0.0000 | 0.0000 |
+
+Notas del registro empírico:
+
+- (a) comete 5 errores de rango en C (`z12_k4` ... `z12_k12`, reporta 11
+  en vez de 12) y 1 duda (`z12_k4`). En los demás 24 casos acierta sin
+  duda.
+- (c) comete 0 errores en C: 24 casos `CERT_MOD_P` y 5 `FALLBACK_SNF`
+  (`rig_16`, `rig_24`, `rig_600_base`, `rig_600_trunc`, `z12_half`).
+- Barrido uniforme de tolerancia (Enmienda 3): ningún `f` de
+  `{10^-6, 10^-4, 10^-2, 1, 10^2, 10^4, 10^6}` es recuperador global.
+  Con `f=10^-2` quedan 3 errores (`rig_16`, `rig_24`, `z12_half`) y 9
+  dudas; con `f<=10^-4` fallan 5 casos por ruido numérico en matrices
+  singulares; con `f>=1` fallan los 5 `Z12(k>=4)`. De forma descriptiva,
+  cada `Z12` individual se acierta con `f<=10^-2`, pero esos mismos `f`
+  rompen otros casos del banco. El colapso de `Z12` en `float64` es de
+  representación (la matriz redondeada es esencialmente singular), no se
+  arregla con una tolerancia uniforme.
+
+## 3. Registro de hipótesis y veredicto Go/No-go
+
+Regla preregistrada (sección 7 con Enmienda 3), con el subconjunto L de
+22 casos:
+
+| regla | condición | medido | pasa |
+|---|---|---|---|
+| G1 | 0 errores de (c) en C (29) | 0 errores; 24 CERT_MOD_P + 5 FALLBACK_SNF | sí |
+| G2 | existe caso con (a) falla/duda y (c) ok, y ningún f uniforme recupera todo C | candidatos `z12_k4..z12_k12`; 0 f recuperadores globales | sí |
+| G3 | mediana en L de `t_b/t_c >= 2.0` | 7.108 | sí |
+| G4 | mediana en L de `mem_delta_c/max(mem_delta_b,1e-9) <= 1.25` | 0.000 (16 de 22 ratios son 0 por resolución de MiB) | sí |
+| G5 | suma de medianas `t_c <= t_b` en L | 6.388 s <= 13.219 s | sí |
+
+**Veredicto: Go para H2** según la regla binaria preregistrada.
+
+Matices obligatorios del Go:
+
+- La ventaja de (c) en tiempo viene de los 17 casos de L donde el filtro
+  modular certifica rango pleno temprano; los 5 casos con fallback son
+  más lentos que (b) (speedups 0.25 a 0.78).
+- En los dos casos `Z[phi]` (deficientes) el prototipo (c) siempre hace
+  fallback y no implementa refinamiento `p`-ádico `k=2`; la limitación
+  estaba declarada en el preregistro.
+- G4 no demuestra ahorro de memoria: 16 de 22 ratios en L son 0 porque
+  el delta de `ru_maxrss` quedó por debajo de la resolución del proceso;
+  los ratios positivos son 0.443, 1.022, 1.143, 1.25, 1.25 y 2.0.
+- Este Go vale para este banco de 29 casos, este entorno y estos métodos.
+  No afirma superioridad de SNF en general ni novedad mundial.
+- No se ha ejecutado búsqueda de prior art (H0). Quedan como términos
+  para un turno autorizado los 8 de la sección 8 del preregistro:
+  `Smith normal form Laplacian 4-polytope`;
+  `critical group regular polytopes 120-cell 600-cell`;
+  `modular rank filter before Smith normal form`;
+  `p-adic rank certificate integer matrix early exit`;
+  `infinitesimal rigidity matrix Smith normal form golden ratio`;
+  `torsion 600-cell framework rigidity matrix`;
+  `certified rank exact arithmetic vs floating point SVD`;
+  `Smith normal form Laplacian 600-cell`.
+- No se abren H3, H5 ni P3/P4/P7/P8; no se reclama reducción de
+  latencia/energía. El commit es local en este repositorio aislado y no
+  se publica ni se hace push.
+
+## 4. Licencia y reproducibilidad
+
+- Código y textos de este repositorio aislado: GPL-3.0-or-later
+  (`LICENSE`), con documentación CC-BY-4.0 (`LICENSE-CC-BY-4.0.txt`);
+  procedencia en `NOTICE.md`. Nada de esto vive en el árbol MIT.
+- Reproducción del registro exacto:
+  `PYTHONDONTWRITEBYTECODE=1 python3 -B certificado_exacto.py` (dos
+  veces; `RC 0`, `stderr` vacío, `cmp` de salidas = 0).
+- Reproducción del registro empírico:
+  `PYTHONDONTWRITEBYTECODE=1 python3 -B benchmark.py` (escribe
+  `resultados/benchmark.json` con `TODO OK: benchmark.py` en stdout).
